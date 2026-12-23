@@ -597,7 +597,7 @@ SPEC = """Name:       ambience-commodore-classics
 Version:    1.0.0
 Release:    1
 Summary:    Commodore Classics ambience pack for Sailfish OS (Callback 8020)
-License:    CC-BY-SA-4.0
+License:    MIT
 BuildArch:  noarch
 
 %description
