@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Steve Hebert
+# SPDX-License-Identifier: MIT
 """Generate the starter ambience-commodore-classics pack.
 
 Renders 8 procedural 2048x2048 Commodore nostalgia wallpapers, writes the

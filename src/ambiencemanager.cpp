@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steve Hebert
+// SPDX-License-Identifier: MIT
+
 #include "ambiencemanager.h"
 
 #include <QDBusConnection>

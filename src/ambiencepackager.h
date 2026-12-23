@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steve Hebert
+// SPDX-License-Identifier: MIT
+
 #ifndef AMBIENCEPACKAGER_H
 #define AMBIENCEPACKAGER_H
 

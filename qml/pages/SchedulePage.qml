@@ -1,11 +1,15 @@
+// Copyright (c) 2026 Steve Hebert
+// SPDX-License-Identifier: MIT
+
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 
 // Schedule page: manage automatic time-of-day scene switches.
 //   Up/Down           move between rules
-//   OK/Enter          toggle focused rule ON/OFF (and sync timers)
-//   * (or P)          load the Commodore Classics Day/Night preset
-//   # (or T)          sync systemd timers
+//   OK/Enter          edit focused rule (time, scene, status, label)
+//   Left/Right        quick-toggle focused rule ON/OFF
+//   *                 add a new rule
+//   #                 load the Commodore Classics Day/Night preset
 //   0 / Delete        remove the focused rule
 Page {
     id: schedulePage
@@ -25,6 +29,28 @@ Page {
         toastTimer.restart()
     }
 
+    function openEdit(index) {
+        if (index < 0 || index >= ruleCount) return
+        var r = scheduleManager.schedules[index]
+        pageStack.push(Qt.resolvedUrl("EditRulePage.qml"), {
+            ruleId: r.id,
+            initialLabel: r.label,
+            initialAmbienceUrl: r.ambienceUrl,
+            initialOnCalendar: r.onCalendar,
+            initialEnabled: r.enabled
+        })
+    }
+
+    function openAdd() {
+        pageStack.push(Qt.resolvedUrl("EditRulePage.qml"), {
+            ruleId: "",
+            initialLabel: "",
+            initialAmbienceUrl: ambienceManager.activeAmbience || "",
+            initialOnCalendar: "*-*-* 09:00:00",
+            initialEnabled: true
+        })
+    }
+
     function toggleAndSync(index) {
         if (index < 0 || index >= ruleCount) return
         scheduleManager.toggleEnabled(index)
@@ -37,11 +63,6 @@ Page {
         clampCursor()
         scheduleManager.syncSystemdTimers()
         showToast(qsTr("Loaded Commodore Day/Night preset"))
-    }
-
-    function syncNow() {
-        scheduleManager.syncSystemdTimers()
-        showToast(scheduleManager.status)
     }
 
     function removeFocused() {
@@ -72,7 +93,25 @@ Page {
         onTriggered: toastText = ""
     }
 
-    onStatusChanged: if (status === PageStatus.Active) keyCatcher.forceActiveFocus()
+    function refreshList() {
+        var keep = cursor
+        ruleList.model = []
+        ruleList.model = scheduleManager.schedules
+        cursor = keep
+        clampCursor()
+    }
+
+    Connections {
+        target: scheduleManager
+        onSchedulesChanged: schedulePage.refreshList()
+    }
+
+    onStatusChanged: {
+        if (status === PageStatus.Active) {
+            refreshList()
+            keyCatcher.forceActiveFocus()
+        }
+    }
     Component.onCompleted: keyCatcher.forceActiveFocus()
 
     Item {
@@ -89,13 +128,17 @@ Page {
                 schedulePage.cursor = Math.max(schedulePage.cursor - 1, 0)
                 event.accepted = true
             } else if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Select) {
+                if (schedulePage.ruleCount > 0) schedulePage.openEdit(schedulePage.cursor)
+                else schedulePage.openAdd()
+                event.accepted = true
+            } else if (k === Qt.Key_Left || k === Qt.Key_Right) {
                 schedulePage.toggleAndSync(schedulePage.cursor)
                 event.accepted = true
-            } else if (k === Qt.Key_Asterisk || k === Qt.Key_P) {
-                schedulePage.loadPresetAndSync()
+            } else if (k === Qt.Key_Asterisk || k === Qt.Key_A) {
+                schedulePage.openAdd()
                 event.accepted = true
-            } else if (k === Qt.Key_NumberSign || k === Qt.Key_T) {
-                schedulePage.syncNow()
+            } else if (k === Qt.Key_NumberSign || k === Qt.Key_P) {
+                schedulePage.loadPresetAndSync()
                 event.accepted = true
             } else if (k === Qt.Key_0 || k === Qt.Key_Delete || k === Qt.Key_Backspace) {
                 schedulePage.removeFocused()
@@ -119,7 +162,8 @@ Page {
         }
         Label {
             anchors { right: parent.right; rightMargin: 14; baseline: titleLabel.baseline }
-            text: schedulePage.ruleCount === 1 ? qsTr("1 rule") : qsTr("%1 rules").arg(schedulePage.ruleCount)
+            text: schedulePage.ruleCount === 0 ? qsTr("0 rules")
+                                               : qsTr("OK Edit · ←→ Toggle")
             font.pixelSize: Theme.fontSizeTiny
             color: Theme.secondaryColor
         }
@@ -140,7 +184,7 @@ Page {
 
         delegate: Item {
             width: ruleList.width
-            height: 76
+            height: 64
             readonly property bool focused: schedulePage.cursor === index
 
             Rectangle {
@@ -155,34 +199,22 @@ Page {
 
             Label {
                 id: timeLabel
-                anchors { left: parent.left; leftMargin: 22; verticalCenter: parent.verticalCenter }
-                width: 78
+                anchors { left: parent.left; leftMargin: 20; verticalCenter: parent.verticalCenter }
                 text: schedulePage.timeOf(modelData.onCalendar)
-                font.pixelSize: Theme.fontSizeMedium
+                font.pixelSize: Theme.fontSizeSmall
                 color: modelData.enabled ? Theme.primaryColor : Theme.secondaryColor
             }
 
-            Column {
+            Label {
                 anchors {
-                    left: timeLabel.right; leftMargin: 10
+                    left: timeLabel.right; leftMargin: 14
                     right: statePill.left; rightMargin: 10
                     verticalCenter: parent.verticalCenter
                 }
-                spacing: 2
-                Label {
-                    width: parent.width
-                    text: schedulePage.sceneName(modelData.ambienceUrl)
-                    font.pixelSize: Theme.fontSizeSmall
-                    color: focused ? Theme.highlightColor : Theme.primaryColor
-                    truncationMode: TruncationMode.Elide
-                }
-                Label {
-                    width: parent.width
-                    text: modelData.label
-                    font.pixelSize: Theme.fontSizeExtraSmall
-                    color: Theme.secondaryColor
-                    truncationMode: TruncationMode.Elide
-                }
+                text: schedulePage.sceneName(modelData.ambienceUrl)
+                font.pixelSize: Theme.fontSizeSmall
+                color: focused ? Theme.highlightColor : Theme.primaryColor
+                truncationMode: TruncationMode.Elide
             }
 
             Rectangle {
@@ -199,14 +231,21 @@ Page {
                     font.pixelSize: Theme.fontSizeTiny
                     color: modelData.enabled ? Theme.highlightColor : Theme.secondaryColor
                 }
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: {
+                        schedulePage.cursor = index
+                        schedulePage.toggleAndSync(index)
+                        keyCatcher.forceActiveFocus()
+                    }
+                }
             }
 
             MouseArea {
-                anchors.fill: parent
+                anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: statePill.left }
                 onClicked: {
                     schedulePage.cursor = index
-                    schedulePage.toggleAndSync(index)
-                    keyCatcher.forceActiveFocus()
+                    schedulePage.openEdit(index)
                 }
             }
         }
@@ -228,7 +267,7 @@ Page {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
-                text: qsTr("Press * to load the Commodore Day/Night preset (VIC-20 at 08:00, C64 at 17:00, PET at 22:00).")
+                text: qsTr("Press * to add a rule, or # to load the Commodore Day/Night preset.")
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryColor
             }
@@ -271,12 +310,12 @@ Page {
         MouseArea {
             anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
             width: parent.width / 2
-            onClicked: schedulePage.loadPresetAndSync()
+            onClicked: schedulePage.openAdd()
             Row {
                 anchors.centerIn: parent
                 spacing: 6
                 Label { text: "*"; font.pixelSize: Theme.fontSizeSmall; color: Theme.highlightColor }
-                Label { text: qsTr("Preset"); font.pixelSize: Theme.fontSizeExtraSmall; color: Theme.primaryColor }
+                Label { text: qsTr("Add Rule"); font.pixelSize: Theme.fontSizeExtraSmall; color: Theme.primaryColor }
             }
         }
 
@@ -290,12 +329,12 @@ Page {
         MouseArea {
             anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
             width: parent.width / 2
-            onClicked: schedulePage.syncNow()
+            onClicked: schedulePage.loadPresetAndSync()
             Row {
                 anchors.centerIn: parent
                 spacing: 6
                 Label { text: "#"; font.pixelSize: Theme.fontSizeSmall; color: Theme.highlightColor }
-                Label { text: qsTr("Sync"); font.pixelSize: Theme.fontSizeExtraSmall; color: Theme.primaryColor }
+                Label { text: qsTr("Preset"); font.pixelSize: Theme.fontSizeExtraSmall; color: Theme.primaryColor }
             }
         }
     }

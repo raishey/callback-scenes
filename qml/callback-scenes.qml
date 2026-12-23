@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Steve Hebert
+// SPDX-License-Identifier: MIT
+
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "pages"

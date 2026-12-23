@@ -82,39 +82,39 @@ or the Sailfish build container. (Do not deploy `armv7hl` builds.)
 ### Source archive
 
 ```bash
-# from the repository root; the spec expects the archive to unpack as callback-scenes-0.2.0/
-git archive --format=tar.gz --prefix=callback-scenes-0.2.0/ -o ../callback-scenes-0.2.0.tar.gz HEAD
+# from the repository root; the spec expects the archive to unpack as callback-scenes-0.3.0/
+git archive --format=tar.gz --prefix=callback-scenes-0.3.0/ -o ../callback-scenes-0.3.0.tar.gz HEAD
 ```
 
 ### Option A: Sailfish SDK (`sfdk`) on x86_64 Linux / Windows / Intel macOS
 
 ```bash
-tar xf callback-scenes-0.2.0.tar.gz
-cd callback-scenes-0.2.0
+tar xf callback-scenes-0.3.0.tar.gz
+cd callback-scenes-0.3.0
 sfdk tools list                       # find your aarch64 build target name
 sfdk config target=SailfishOS-<version>-aarch64
 sfdk build
-ls RPMS/                              # callback-scenes-0.2.0-1.aarch64.rpm
+ls RPMS/                              # callback-scenes-0.3.0-1.aarch64.rpm
 ```
 
 ### Option B: Docker builder on an arm64 Linux host
 
 ```bash
-tar xf callback-scenes-0.2.0.tar.gz
-cd callback-scenes-0.2.0
+tar xf callback-scenes-0.3.0.tar.gz
+cd callback-scenes-0.3.0
 mkdir -p ../rpmbuild
 docker run --rm --platform linux/arm64 \
   -v "$PWD":/home/src:ro -v "$PWD/../rpmbuild":/home/rpmbuild \
   -w /home/src sailfishos-open/docker-sailfishos-builder:latest \
   bash -lc 'mkdir -p /home/rpmbuild/{SOURCES,SPECS} && \
-            tar c --transform "s,^,callback-scenes-0.2.0/," --exclude RPMS . \
-              | gzip > /home/rpmbuild/SOURCES/callback-scenes-0.2.0.tar.gz && \
+            tar c --transform "s,^,callback-scenes-0.3.0/," --exclude RPMS . \
+              | gzip > /home/rpmbuild/SOURCES/callback-scenes-0.3.0.tar.gz && \
             cp rpm/callback-scenes.spec /home/rpmbuild/SPECS/ && \
             mb2 -t SailfishOS-<version>-aarch64 build'
 ls ../rpmbuild/RPMS/
 ```
 
-The spec expects the tarball to unpack as `callback-scenes-0.2.0/`
+The spec expects the tarball to unpack as `callback-scenes-0.3.0/`
 (`%autosetup -n %{name}-%{version}`). A plain `.tar.gz` of the directory works
 as well as `.tar.bz2`; adjust the file name if you repackage.
 
@@ -139,8 +139,8 @@ ls $TOP/RPMS/noarch/                  # ambience-commodore-classics-1.0.0-1.noar
 Enable Developer mode and Remote connection on the phone first.
 
 ```bash
-scp RPMS/callback-scenes-0.2.0-1.aarch64.rpm defaultuser@<device-ip>:/tmp/
-ssh defaultuser@<device-ip> "pkcon -y install-local /tmp/callback-scenes-0.2.0-1.aarch64.rpm"
+scp RPMS/callback-scenes-0.3.0-1.aarch64.rpm defaultuser@<device-ip>:/tmp/
+ssh defaultuser@<device-ip> "pkcon -y install-local /tmp/callback-scenes-0.3.0-1.aarch64.rpm"
 # the Commodore Classics pack:
 scp RPMS/noarch/ambience-commodore-classics-1.0.0-1.noarch.rpm defaultuser@<device-ip>:/tmp/
 ssh defaultuser@<device-ip> "pkcon -y install-local /tmp/ambience-commodore-classics-1.0.0-1.noarch.rpm"
@@ -201,3 +201,12 @@ journalctl --user -u ambienced -n 50 --no-pager
 - Ringer and notification tones are never written into generated `.ambience` files.
 - `dconf read` output is parsed defensively; if `dconf` is missing the active
   ambience shows as "Unknown".
+
+## Copyright & License
+
+Copyright © 2026 Steve Hebert.
+
+- **Callback Scenes** source code (`src/`, `qml/`, packaging scripts) is licensed under the [MIT License](LICENSE).
+- **Commodore Classics Ambience Pack** assets (`packs/commodore-classics/`) are licensed under CC-BY-SA-4.0.
+
+*Commodore, C64, VIC-20, PET, Amiga, and Callback 8020 are trademarks of Commodore International Corporation. Sailfish OS is a trademark of Jolla. This is an independent community project.*

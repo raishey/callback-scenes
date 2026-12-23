@@ -1,7 +1,7 @@
 Name:       callback-scenes
 Summary:    Callback Scenes - keypad-first ambience packager and coordinator for the Commodore Callback 8020
-Version:    0.2.0
-Release:    1
+Version:    0.3.0
+Release:    4
 License:    MIT
 Source0:    %{name}-%{version}.tar.bz2
 
@@ -47,6 +47,10 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/%{name}.desktop
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
 
 %changelog
+* Wed Dec 23 2026 Steve Hebert <steve.hebert@gmail.com> - 0.3.0-1
+- Add keypad-first EditRulePage to add and edit schedule rules (time, scene, status, label).
+- Update SchedulePage so OK edits, Left/Right toggles ON/OFF, * adds a rule, and # loads the Commodore preset.
+
 * Wed Dec 23 2026 Steve Hebert <steve.hebert@gmail.com> - 0.2.0-1
 - Fix Sailfish Silica 1.0 compatibility (onApplicationActiveChanged, TruncationMode.Elide, ListItem.contentHeight, libsailfishapp Requires).
 - Polish Main, New Scene, and Schedule pages for 480x640 T9 keypad use.
