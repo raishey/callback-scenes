@@ -1,42 +1,75 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 
-// Schedule page.
-//   Up/Down     move between rules and the two action buttons
-//   OK/Enter    toggle enable/disable on the focused rule, or activate a button
-//   * / P       load the Commodore Classics Day/Night preset
-//   # / T       sync systemd user timers
-//   Delete      remove the focused rule
+// Schedule page: manage automatic time-of-day scene switches.
+//   Up/Down           move between rules
+//   OK/Enter          toggle focused rule ON/OFF (and sync timers)
+//   * (or P)          load the Commodore Classics Day/Night preset
+//   # (or T)          sync systemd timers
+//   0 / Delete        remove the focused rule
 Page {
     id: schedulePage
 
-    // Rows: [0 .. n-1] rules, [n] preset button, [n+1] sync button
     property int cursor: 0
+    property string toastText: ""
     readonly property int ruleCount: scheduleManager.schedules.length
 
     function clampCursor() {
-        if (cursor > ruleCount + 1) cursor = ruleCount + 1
+        if (ruleCount === 0) { cursor = 0; return }
+        if (cursor >= ruleCount) cursor = ruleCount - 1
         if (cursor < 0) cursor = 0
     }
 
-    function activate() {
-        if (cursor < ruleCount) scheduleManager.toggleEnabled(cursor)
-        else if (cursor === ruleCount) scheduleManager.loadCommodorePreset()
-        else scheduleManager.syncSystemdTimers()
+    function showToast(msg) {
+        toastText = msg
+        toastTimer.restart()
+    }
+
+    function toggleAndSync(index) {
+        if (index < 0 || index >= ruleCount) return
+        scheduleManager.toggleEnabled(index)
+        scheduleManager.syncSystemdTimers()
+        showToast(scheduleManager.status)
+    }
+
+    function loadPresetAndSync() {
+        scheduleManager.loadCommodorePreset()
+        clampCursor()
+        scheduleManager.syncSystemdTimers()
+        showToast(qsTr("Loaded Commodore Day/Night preset"))
+    }
+
+    function syncNow() {
+        scheduleManager.syncSystemdTimers()
+        showToast(scheduleManager.status)
+    }
+
+    function removeFocused() {
+        if (cursor < 0 || cursor >= ruleCount) return
+        var label = scheduleManager.schedules[cursor].label
+        scheduleManager.removeRule(scheduleManager.schedules[cursor].id)
+        clampCursor()
+        scheduleManager.syncSystemdTimers()
+        showToast(qsTr("Removed %1").arg(label))
     }
 
     function timeOf(cal) {
-        // "*-*-* 08:00:00" -> "08:00"
         var parts = (cal || "").split(" ")
         if (parts.length < 2) return cal
         return parts[1].split(":").slice(0, 2).join(":")
     }
 
-    function ambienceName(url) {
+    function sceneName(url) {
         var i = ambienceManager.indexOfUrl(url)
         if (i >= 0) return ambienceManager.ambienceAt(i).displayName
         var s = (url || "").split("/")
         return s.length > 1 ? s[s.length - 2] : url
+    }
+
+    Timer {
+        id: toastTimer
+        interval: 3000
+        onTriggered: toastText = ""
     }
 
     onStatusChanged: if (status === PageStatus.Active) keyCatcher.forceActiveFocus()
@@ -49,165 +82,221 @@ Page {
         Keys.onPressed: {
             var k = event.key
             if (k === Qt.Key_Down) {
-                schedulePage.cursor = Math.min(schedulePage.cursor + 1, schedulePage.ruleCount + 1)
+                if (schedulePage.ruleCount > 0)
+                    schedulePage.cursor = Math.min(schedulePage.cursor + 1, schedulePage.ruleCount - 1)
                 event.accepted = true
             } else if (k === Qt.Key_Up) {
                 schedulePage.cursor = Math.max(schedulePage.cursor - 1, 0)
                 event.accepted = true
             } else if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Select) {
-                schedulePage.activate(); event.accepted = true
+                schedulePage.toggleAndSync(schedulePage.cursor)
+                event.accepted = true
             } else if (k === Qt.Key_Asterisk || k === Qt.Key_P) {
-                scheduleManager.loadCommodorePreset(); event.accepted = true
+                schedulePage.loadPresetAndSync()
+                event.accepted = true
             } else if (k === Qt.Key_NumberSign || k === Qt.Key_T) {
-                scheduleManager.syncSystemdTimers(); event.accepted = true
-            } else if (k === Qt.Key_Delete || k === Qt.Key_Backspace) {
-                if (schedulePage.cursor < schedulePage.ruleCount) {
-                    scheduleManager.removeRule(scheduleManager.schedules[schedulePage.cursor].id)
-                    schedulePage.clampCursor()
-                }
+                schedulePage.syncNow()
+                event.accepted = true
+            } else if (k === Qt.Key_0 || k === Qt.Key_Delete || k === Qt.Key_Backspace) {
+                schedulePage.removeFocused()
                 event.accepted = true
             }
         }
     }
 
-    Label {
-        id: title
-        anchors { left: parent.left; leftMargin: Theme.horizontalPageMargin; top: parent.top; topMargin: 6 }
-        text: qsTr("Callback Scenes · Schedule")
-        font.pixelSize: Theme.fontSizeMedium
-        color: Theme.highlightColor
+    // Compact header matching MainPage.
+    Item {
+        id: header
+        anchors { left: parent.left; right: parent.right; top: parent.top }
+        height: 48
+
+        Label {
+            id: titleLabel
+            anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
+            text: qsTr("Schedule")
+            font.pixelSize: Theme.fontSizeMedium
+            color: Theme.highlightColor
+        }
+        Label {
+            anchors { right: parent.right; rightMargin: 14; baseline: titleLabel.baseline }
+            text: schedulePage.ruleCount === 1 ? qsTr("1 rule") : qsTr("%1 rules").arg(schedulePage.ruleCount)
+            font.pixelSize: Theme.fontSizeTiny
+            color: Theme.secondaryColor
+        }
+        Rectangle {
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+            height: 1
+            color: Theme.secondaryHighlightColor
+        }
     }
 
     ListView {
         id: ruleList
-        anchors { left: parent.left; right: parent.right; top: title.bottom; topMargin: 6; bottom: buttonColumn.top; bottomMargin: 4 }
+        anchors { left: parent.left; right: parent.right; top: header.bottom; bottom: softkeyBar.top; topMargin: 6 }
         clip: true
         model: scheduleManager.schedules
-        currentIndex: Math.min(schedulePage.cursor, Math.max(0, schedulePage.ruleCount - 1))
+        currentIndex: schedulePage.cursor
+        highlightMoveDuration: 100
 
         delegate: Item {
             width: ruleList.width
-            height: 64
+            height: 76
             readonly property bool focused: schedulePage.cursor === index
 
             Rectangle {
-                anchors.fill: parent; anchors.margins: 4; radius: 6
-                color: modelData.enabled ? Theme.rgba(Theme.highlightColor, 0.12) : "transparent"
+                anchors.fill: parent
+                anchors.leftMargin: 10; anchors.rightMargin: 10
+                anchors.topMargin: 4; anchors.bottomMargin: 4
+                radius: 6
+                color: modelData.enabled ? Theme.rgba(Theme.highlightColor, 0.14) : "transparent"
                 border.width: focused ? 3 : 1
                 border.color: focused ? Theme.highlightColor : Theme.secondaryColor
             }
+
             Label {
                 id: timeLabel
-                anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter }
-                width: 76
-                horizontalAlignment: Text.AlignLeft
+                anchors { left: parent.left; leftMargin: 22; verticalCenter: parent.verticalCenter }
+                width: 78
                 text: schedulePage.timeOf(modelData.onCalendar)
                 font.pixelSize: Theme.fontSizeMedium
                 color: modelData.enabled ? Theme.primaryColor : Theme.secondaryColor
             }
+
             Column {
-                anchors { left: parent.left; leftMargin: 104; right: stateLabel.left; rightMargin: 6
-                          verticalCenter: parent.verticalCenter }
+                anchors {
+                    left: timeLabel.right; leftMargin: 10
+                    right: statePill.left; rightMargin: 10
+                    verticalCenter: parent.verticalCenter
+                }
+                spacing: 2
+                Label {
+                    width: parent.width
+                    text: schedulePage.sceneName(modelData.ambienceUrl)
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: focused ? Theme.highlightColor : Theme.primaryColor
+                    truncationMode: TruncationMode.Elide
+                }
                 Label {
                     width: parent.width
                     text: modelData.label
                     font.pixelSize: Theme.fontSizeExtraSmall
-                    color: focused ? Theme.highlightColor : Theme.primaryColor
-                    truncationMode: TruncationMode.ElideRight
-                }
-                Label {
-                    width: parent.width
-                    text: schedulePage.ambienceName(modelData.ambienceUrl)
-                    font.pixelSize: Theme.fontSizeTiny
                     color: Theme.secondaryColor
-                    truncationMode: TruncationMode.ElideRight
+                    truncationMode: TruncationMode.Elide
                 }
             }
-            Label {
-                id: stateLabel
-                anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
-                text: modelData.enabled ? qsTr("ON") : qsTr("OFF")
-                font.pixelSize: Theme.fontSizeExtraSmall
-                color: modelData.enabled ? Theme.highlightColor : Theme.secondaryColor
-            }
-            MouseArea {
-                anchors.fill: parent
-                onClicked: { schedulePage.cursor = index; scheduleManager.toggleEnabled(index); keyCatcher.forceActiveFocus() }
-            }
-        }
 
-        Label {
-            anchors.centerIn: parent
-            width: parent.width - 32
-            visible: schedulePage.ruleCount === 0
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.WordWrap
-            text: qsTr("No scheduled switches yet.\nPress * to load the Commodore preset.")
-            font.pixelSize: Theme.fontSizeExtraSmall
-            color: Theme.secondaryColor
-        }
-    }
+            Rectangle {
+                id: statePill
+                anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter }
+                width: 52; height: 28; radius: 14
+                color: modelData.enabled ? Theme.rgba(Theme.highlightColor, 0.25) : "transparent"
+                border.width: 1
+                border.color: modelData.enabled ? Theme.highlightColor : Theme.secondaryColor
 
-    Column {
-        id: buttonColumn
-        anchors { left: parent.left; right: parent.right; bottom: statusArea.top; leftMargin: 8; rightMargin: 8 }
-        spacing: 6
-
-        Repeater {
-            model: [
-                { label: qsTr("[*] Load Commodore Classics Day/Night Preset"), offset: 0 },
-                { label: qsTr("[#] Sync Timers"), offset: 1 }
-            ]
-            delegate: Rectangle {
-                width: buttonColumn.width
-                height: 44
-                radius: 6
-                color: Theme.rgba(Theme.highlightColor, 0.10)
-                border.width: schedulePage.cursor === schedulePage.ruleCount + modelData.offset ? 3 : 1
-                border.color: schedulePage.cursor === schedulePage.ruleCount + modelData.offset ? Theme.highlightColor : Theme.secondaryColor
                 Label {
                     anchors.centerIn: parent
-                    width: parent.width - 8
-                    horizontalAlignment: Text.AlignHCenter
-                    text: modelData.label
+                    text: modelData.enabled ? qsTr("ON") : qsTr("OFF")
                     font.pixelSize: Theme.fontSizeTiny
-                    color: Theme.primaryColor
-                    elide: Text.ElideRight
+                    color: modelData.enabled ? Theme.highlightColor : Theme.secondaryColor
                 }
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: {
-                        schedulePage.cursor = schedulePage.ruleCount + modelData.offset
-                        if (modelData.offset === 0) scheduleManager.loadCommodorePreset()
-                        else scheduleManager.syncSystemdTimers()
-                        keyCatcher.forceActiveFocus()
-                    }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: {
+                    schedulePage.cursor = index
+                    schedulePage.toggleAndSync(index)
+                    keyCatcher.forceActiveFocus()
                 }
+            }
+        }
+
+        Column {
+            anchors.centerIn: parent
+            width: parent.width - 48
+            spacing: 10
+            visible: schedulePage.ruleCount === 0
+
+            Label {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                text: qsTr("No scheduled switches")
+                font.pixelSize: Theme.fontSizeSmall
+                color: Theme.primaryColor
+            }
+            Label {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                text: qsTr("Press * to load the Commodore Day/Night preset (VIC-20 at 08:00, C64 at 17:00, PET at 22:00).")
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryColor
             }
         }
     }
 
+    // Transient status toast above softkey bar
     Rectangle {
-        id: statusArea
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-        height: 72
-        color: Theme.rgba(Theme.overlayBackgroundColor, 0.9)
+        anchors { left: parent.left; right: parent.right; bottom: softkeyBar.top; margins: 8 }
+        height: 36
+        radius: 6
+        visible: schedulePage.toastText.length > 0
+        color: Theme.rgba(Theme.overlayBackgroundColor, 0.94)
+        border.width: 1
+        border.color: Theme.highlightColor
+
         Label {
-            anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 8; rightMargin: 8; topMargin: 3 }
-            height: 46
-            wrapMode: Text.Wrap
-            maximumLineCount: 3
-            elide: Text.ElideRight
-            text: scheduleManager.status
-            font.pixelSize: Theme.fontSizeTiny
-            color: Theme.highlightColor
-        }
-        Label {
-            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: 2 }
+            anchors { left: parent.left; right: parent.right; leftMargin: 10; rightMargin: 10; verticalCenter: parent.verticalCenter }
             horizontalAlignment: Text.AlignHCenter
-            text: qsTr("↑↓ Move  OK Toggle  * Preset  # Sync")
-            font.pixelSize: Theme.fontSizeTiny
+            text: schedulePage.toastText
+            font.pixelSize: Theme.fontSizeExtraSmall
+            color: Theme.highlightColor
+            truncationMode: TruncationMode.Elide
+        }
+    }
+
+    // Bottom T9 keypad action bar matching MainPage
+    Rectangle {
+        id: softkeyBar
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+        height: 40
+        color: Theme.rgba(Theme.overlayBackgroundColor, 0.92)
+
+        Rectangle {
+            anchors { left: parent.left; right: parent.right; top: parent.top }
+            height: 1
+            color: Theme.secondaryHighlightColor
+        }
+
+        MouseArea {
+            anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+            width: parent.width / 2
+            onClicked: schedulePage.loadPresetAndSync()
+            Row {
+                anchors.centerIn: parent
+                spacing: 6
+                Label { text: "*"; font.pixelSize: Theme.fontSizeSmall; color: Theme.highlightColor }
+                Label { text: qsTr("Preset"); font.pixelSize: Theme.fontSizeExtraSmall; color: Theme.primaryColor }
+            }
+        }
+
+        Rectangle {
+            anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; bottom: parent.bottom; topMargin: 8; bottomMargin: 8 }
+            width: 1
             color: Theme.secondaryColor
+            opacity: 0.4
+        }
+
+        MouseArea {
+            anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+            width: parent.width / 2
+            onClicked: schedulePage.syncNow()
+            Row {
+                anchors.centerIn: parent
+                spacing: 6
+                Label { text: "#"; font.pixelSize: Theme.fontSizeSmall; color: Theme.highlightColor }
+                Label { text: qsTr("Sync"); font.pixelSize: Theme.fontSizeExtraSmall; color: Theme.primaryColor }
+            }
         }
     }
 }

@@ -1,6 +1,6 @@
 Name:       callback-scenes
 Summary:    Callback Scenes - keypad-first ambience packager and coordinator for the Commodore Callback 8020
-Version:    0.1.0
+Version:    0.2.0
 Release:    1
 License:    MIT
 Source0:    %{name}-%{version}.tar.bz2
@@ -14,7 +14,7 @@ BuildRequires:  pkgconfig(Qt5DBus)
 BuildRequires:  desktop-file-utils
 
 Requires:   sailfishsilica-qt5 >= 0.10.9
-Requires:   sailfishapp
+Requires:   libsailfishapp
 Requires:   dconf
 Requires:   dbus
 Requires:   systemd
@@ -47,6 +47,10 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/%{name}.desktop
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
 
 %changelog
+* Wed Dec 23 2026 Steve Hebert <steve.hebert@gmail.com> - 0.2.0-1
+- Fix Sailfish Silica 1.0 compatibility (onApplicationActiveChanged, TruncationMode.Elide, ListItem.contentHeight, libsailfishapp Requires).
+- Polish Main, New Scene, and Schedule pages for 480x640 T9 keypad use.
+
 * Wed Dec 23 2026 Commodore Callback 8020 ambience project <dev@example.com> - 0.1.0-1
 - Initial scaffold: keypad-first UI, D-Bus ambience switching, on-device
   ambience packager/export, systemd user timer scheduler with Commodore preset.

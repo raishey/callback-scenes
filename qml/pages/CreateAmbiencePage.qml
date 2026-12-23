@@ -1,26 +1,34 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 
-// Create Ambience page: pick a picture, preview the 3:4 crop, review the
-// extracted palette, then create/apply or export an RPM bundle.
-//
-// Focus order: image list -> color scheme -> name -> Create & Apply -> Export -> Back
-//   Left/Right on scheme   toggle lightondark / darkonlight
-//   OK on image            analyse it and move to the options
-//   * / #                  jump to Create & Apply / Export
+// New Scene page: pick a picture, preview the 3:4 crop, tune light/dark text & name,
+// then apply live (*) or export a noarch ambience pack (#).
+//   Up/Down       move through pictures -> text theme -> name
+//   Left/Right    toggle Light/Dark text theme
+//   OK/Enter      select picture / toggle theme / edit name
+//   *             Apply Now
+//   #             Save Pack (exports .ambience + noarch .spec)
+//   0 (or R)      rescan Pictures & SD card
 Page {
     id: createPage
 
-    property int focusIndex: 0          // image cursor
-    property int controlIndex: 0        // 0 list, 1 scheme, 2 name, 3 create, 4 export, 5 back
+    property int focusIndex: 0      // picture list cursor
+    property int controlIndex: 0    // 0 pictures, 1 text theme, 2 name
     property string selectedPath: ""
     property string selectedUrl: ""
     property var analysis: ({})
     property string schemeOverride: ""
     property string resultMessage: ""
+    property bool resultIsError: false
 
     readonly property string effectiveScheme: schemeOverride !== "" ? schemeOverride
                                               : (analysis.colorScheme || "lightondark")
+
+    function showToast(msg, isErr) {
+        resultMessage = msg
+        resultIsError = !!isErr
+        toastTimer.restart()
+    }
 
     function selectImage(i) {
         var imgs = ambiencePackager.images
@@ -32,21 +40,24 @@ Page {
         schemeOverride = ""
         if (nameField.text.length === 0 || nameField.autoFilled)
             nameField.setAuto(imgs[i].name)
-        resultMessage = analysis.ok ? "" : (analysis.error || qsTr("Could not analyse image"))
+        if (!analysis.ok)
+            showToast(analysis.error || qsTr("Could not read picture"), true)
     }
 
     function createNow() {
-        if (selectedPath === "") { resultMessage = qsTr("Pick a picture first"); return }
+        if (selectedPath === "") { showToast(qsTr("Pick a picture first"), true); return }
         var r = ambiencePackager.createAndRegister(selectedPath, nameField.text, effectiveScheme,
                                                    analysis.highlightColor || "", true)
-        resultMessage = r.ok ? (r.message || qsTr("Created")) : (r.error || qsTr("Failed"))
+        showToast(r.ok ? qsTr("Applied %1").arg(nameField.text || "new scene")
+                       : (r.error || qsTr("Failed")), !r.ok)
     }
 
     function exportBundle() {
-        if (selectedPath === "") { resultMessage = qsTr("Pick a picture first"); return }
+        if (selectedPath === "") { showToast(qsTr("Pick a picture first"), true); return }
         var r = ambiencePackager.exportBundle(selectedPath, nameField.text, effectiveScheme,
                                               analysis.highlightColor || "")
-        resultMessage = r.ok ? qsTr("Bundle exported: %1").arg(r.exportDir) : (r.error || qsTr("Failed"))
+        showToast(r.ok ? qsTr("Saved pack: %1").arg(r.slug || nameField.text)
+                       : (r.error || qsTr("Export failed")), !r.ok)
     }
 
     function toggleScheme() {
@@ -54,14 +65,21 @@ Page {
     }
 
     function activateControl() {
-        switch (controlIndex) {
-        case 0: selectImage(focusIndex); controlIndex = 1; break
-        case 1: toggleScheme(); break
-        case 2: nameField.forceActiveFocus(); Qt.inputMethod.show(); break
-        case 3: createNow(); break
-        case 4: exportBundle(); break
-        case 5: pageStack.pop(); break
+        if (controlIndex === 0) {
+            selectImage(focusIndex)
+            controlIndex = 1
+        } else if (controlIndex === 1) {
+            toggleScheme()
+        } else if (controlIndex === 2) {
+            nameField.forceActiveFocus()
+            Qt.inputMethod.show()
         }
+    }
+
+    Timer {
+        id: toastTimer
+        interval: 3500
+        onTriggered: resultMessage = ""
     }
 
     Component.onCompleted: {
@@ -79,12 +97,10 @@ Page {
 
         Keys.onPressed: {
             var k = event.key
-            var editing = nameField.activeFocus
-            if (editing) {
+            if (nameField.activeFocus) {
                 if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Back) {
                     nameField.focus = false
                     keyCatcher.forceActiveFocus()
-                    createPage.controlIndex = 3
                     event.accepted = true
                 }
                 return
@@ -93,25 +109,19 @@ Page {
                 if (controlIndex === 0) {
                     if (focusIndex < ambiencePackager.images.length - 1) selectImage(focusIndex + 1)
                     else controlIndex = 1
-                } else if (controlIndex < 5) {
-                    controlIndex = (controlIndex === 3 || controlIndex === 4) ? 5 : controlIndex + 1
+                } else if (controlIndex < 2) {
+                    controlIndex++
                 }
                 event.accepted = true
             } else if (k === Qt.Key_Up) {
                 if (controlIndex === 0) {
                     if (focusIndex > 0) selectImage(focusIndex - 1)
-                } else if (controlIndex === 1) {
-                    controlIndex = 0
-                } else if (controlIndex === 5) {
-                    controlIndex = 3
                 } else {
                     controlIndex--
                 }
                 event.accepted = true
             } else if (k === Qt.Key_Left || k === Qt.Key_Right) {
                 if (controlIndex === 1) toggleScheme()
-                else if (controlIndex === 3) controlIndex = 4
-                else if (controlIndex === 4) controlIndex = 3
                 event.accepted = true
             } else if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Select) {
                 activateControl(); event.accepted = true
@@ -119,25 +129,46 @@ Page {
                 createNow(); event.accepted = true
             } else if (k === Qt.Key_NumberSign) {
                 exportBundle(); event.accepted = true
-            } else if (k === Qt.Key_R) {
-                ambiencePackager.refreshImages(); event.accepted = true
+            } else if (k === Qt.Key_0 || k === Qt.Key_R) {
+                ambiencePackager.refreshImages()
+                if (ambiencePackager.images.length > 0) selectImage(0)
+                showToast(qsTr("Found %1 pictures").arg(ambiencePackager.images.length), false)
+                event.accepted = true
             }
         }
     }
 
-    Label {
-        id: title
-        anchors { left: parent.left; leftMargin: Theme.horizontalPageMargin; top: parent.top; topMargin: 6 }
-        text: qsTr("Callback Scenes · Create")
-        font.pixelSize: Theme.fontSizeMedium
-        color: Theme.highlightColor
+    // Compact header matching MainPage.
+    Item {
+        id: header
+        anchors { left: parent.left; right: parent.right; top: parent.top }
+        height: 48
+
+        Label {
+            id: titleLabel
+            anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
+            text: qsTr("New Scene")
+            font.pixelSize: Theme.fontSizeMedium
+            color: Theme.highlightColor
+        }
+        Label {
+            anchors { right: parent.right; rightMargin: 14; baseline: titleLabel.baseline }
+            text: qsTr("%1 pictures").arg(ambiencePackager.images.length)
+            font.pixelSize: Theme.fontSizeTiny
+            color: Theme.secondaryColor
+        }
+        Rectangle {
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+            height: 1
+            color: Theme.secondaryHighlightColor
+        }
     }
 
-    // Image picker list (left column)
+    // Left column: picture picker
     ListView {
         id: imageList
-        anchors { left: parent.left; top: title.bottom; topMargin: 6; bottom: hintBar.top }
-        width: 200
+        anchors { left: parent.left; top: header.bottom; bottom: softkeyBar.top; topMargin: 4 }
+        width: 196
         clip: true
         model: ambiencePackager.images
         currentIndex: createPage.focusIndex
@@ -145,30 +176,37 @@ Page {
 
         delegate: Item {
             width: imageList.width
-            height: 52
-            readonly property bool cursor: index === createPage.focusIndex
+            height: 54
+            readonly property bool selected: index === createPage.focusIndex
+
             Rectangle {
-                anchors.fill: parent; anchors.margins: 3; radius: 5
-                color: cursor ? Theme.rgba(Theme.highlightColor, 0.15) : "transparent"
-                border.width: cursor && createPage.controlIndex === 0 ? 3 : (cursor ? 1 : 0)
+                anchors.fill: parent
+                anchors.leftMargin: 6; anchors.rightMargin: 4
+                anchors.topMargin: 3; anchors.bottomMargin: 3
+                radius: 6
+                color: selected ? Theme.rgba(Theme.highlightColor, 0.16) : "transparent"
+                border.width: selected && createPage.controlIndex === 0 ? 3 : (selected ? 1 : 0)
                 border.color: Theme.highlightColor
             }
             Image {
                 id: thumb
-                anchors { left: parent.left; leftMargin: 8; verticalCenter: parent.verticalCenter }
-                width: 36; height: 44
+                anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
+                width: 34; height: 42
                 fillMode: Image.PreserveAspectCrop
                 source: modelData.url
-                sourceSize.width: 72
+                sourceSize.width: 68
                 asynchronous: true
             }
             Label {
-                anchors { left: thumb.right; leftMargin: 6; right: parent.right; rightMargin: 6
-                          verticalCenter: parent.verticalCenter }
-                text: modelData.fileName + (modelData.removable ? " (SD)" : "")
-                font.pixelSize: Theme.fontSizeTiny
-                color: cursor ? Theme.highlightColor : Theme.primaryColor
-                elide: Text.ElideMiddle
+                anchors {
+                    left: thumb.right; leftMargin: 8
+                    right: parent.right; rightMargin: 10
+                    verticalCenter: parent.verticalCenter
+                }
+                text: modelData.name + (modelData.removable ? " (SD)" : "")
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: selected ? Theme.highlightColor : Theme.primaryColor
+                truncationMode: TruncationMode.Elide
             }
             MouseArea {
                 anchors.fill: parent
@@ -178,33 +216,41 @@ Page {
 
         Label {
             anchors.centerIn: parent
-            width: parent.width - 16
+            width: parent.width - 20
             visible: ambiencePackager.images.length === 0
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
-            text: qsTr("No pictures in ~/Pictures or on SD card. Press R to rescan.")
-            font.pixelSize: Theme.fontSizeTiny
+            text: qsTr("No pictures in Pictures or SD card.\nPress 0 to rescan.")
+            font.pixelSize: Theme.fontSizeExtraSmall
             color: Theme.secondaryColor
         }
     }
 
-    // Right column: 3:4 preview, palette, options
+    // Subtle vertical divider
+    Rectangle {
+        anchors { left: imageList.right; top: header.bottom; bottom: softkeyBar.top; topMargin: 8; bottomMargin: 8 }
+        width: 1
+        color: Theme.secondaryColor
+        opacity: 0.25
+    }
+
+    // Right column: 3:4 preview, palette pills, text theme, name
     Item {
         id: rightPane
-        anchors { left: imageList.right; right: parent.right; top: title.bottom; topMargin: 6; bottom: actionsSpacer.top }
+        anchors { left: imageList.right; right: parent.right; top: header.bottom; bottom: softkeyBar.top; topMargin: 8 }
 
-        // 3:4 preview of the centre crop that the 480x640 screen shows
+        // 3:4 preview matching the Callback 8020 display
         Rectangle {
             id: previewFrame
-            anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 2 }
-            width: 150; height: 200
-            color: "black"
+            anchors { horizontalCenter: parent.horizontalCenter; top: parent.top }
+            width: 156; height: 208
+            radius: 4
+            color: "#111111"
             border.width: 2
             border.color: analysis.highlightColor || Theme.secondaryColor
             clip: true
 
             Image {
-                id: preview
                 anchors.fill: parent
                 source: createPage.selectedUrl
                 fillMode: Image.PreserveAspectCrop
@@ -212,175 +258,165 @@ Page {
             }
             Column {
                 anchors.centerIn: parent
-                width: parent.width - 12
+                width: parent.width - 16
+                spacing: 6
                 Label {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
-                    text: nameField.text
+                    text: nameField.text.length > 0 ? nameField.text : qsTr("Preview")
                     font.pixelSize: Theme.fontSizeExtraSmall
                     color: createPage.effectiveScheme === "darkonlight" ? "#101020" : "#ffffff"
                     style: Text.Outline
                     styleColor: createPage.effectiveScheme === "darkonlight" ? "#ffffff" : "#000000"
-                    elide: Text.ElideRight
+                    truncationMode: TruncationMode.Elide
                 }
                 Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: 60; height: 4; radius: 2
+                    width: 64; height: 4; radius: 2
                     color: analysis.highlightColor || "#8888ff"
                 }
             }
         }
 
-        // Palette swatches
+        // Clean extracted palette pills (no cryptic letters)
         Row {
             id: swatches
-            anchors { horizontalCenter: parent.horizontalCenter; top: previewFrame.bottom; topMargin: 6 }
-            spacing: 4
+            anchors { horizontalCenter: parent.horizontalCenter; top: previewFrame.bottom; topMargin: 10 }
+            spacing: 8
             Repeater {
                 model: [
-                    { c: createPage.analysis.highlightColor, n: "H" },
-                    { c: createPage.analysis.primaryColor, n: "P" },
-                    { c: createPage.analysis.overlayBackgroundColor, n: "O" },
-                    { c: createPage.analysis.backgroundGlowColor, n: "G" },
-                    { c: createPage.analysis.highlightBackgroundColor, n: "B" }
+                    createPage.analysis.highlightColor,
+                    createPage.analysis.primaryColor,
+                    createPage.analysis.overlayBackgroundColor,
+                    createPage.analysis.backgroundGlowColor
                 ]
                 delegate: Rectangle {
-                    width: 40; height: 26; radius: 4
-                    color: modelData.c || "#333333"
-                    border.width: 1; border.color: Theme.secondaryColor
-                    Label {
-                        anchors.centerIn: parent
-                        text: modelData.n
-                        font.pixelSize: Theme.fontSizeTiny
-                        color: "#ffffff"
-                        style: Text.Outline
-                        styleColor: "#000000"
-                    }
+                    width: 34; height: 18; radius: 4
+                    color: modelData || "#333333"
+                    border.width: 1
+                    border.color: Theme.secondaryColor
                 }
             }
         }
 
-        // Scheme toggle
+        // Text contrast toggle
         Rectangle {
             id: schemeBox
-            anchors { left: parent.left; right: parent.right; leftMargin: 8; rightMargin: 8
-                      top: swatches.bottom; topMargin: 6 }
-            height: 40
-            radius: 5
-            color: "transparent"
+            anchors { left: parent.left; right: parent.right; leftMargin: 12; rightMargin: 12
+                      top: swatches.bottom; topMargin: 12 }
+            height: 44
+            radius: 6
+            color: createPage.controlIndex === 1 ? Theme.rgba(Theme.highlightColor, 0.14) : "transparent"
             border.width: createPage.controlIndex === 1 ? 3 : 1
             border.color: createPage.controlIndex === 1 ? Theme.highlightColor : Theme.secondaryColor
+
             Label {
                 anchors.centerIn: parent
-                text: qsTr("Scheme: ") + createPage.effectiveScheme + (createPage.schemeOverride === "" ? qsTr(" (auto)") : "")
-                font.pixelSize: Theme.fontSizeTiny
-                color: Theme.primaryColor
+                text: (createPage.effectiveScheme === "darkonlight" ? qsTr("Dark text") : qsTr("Light text"))
+                      + (createPage.schemeOverride === "" ? qsTr(" (auto)") : "")
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: createPage.controlIndex === 1 ? Theme.highlightColor : Theme.primaryColor
             }
-            MouseArea { anchors.fill: parent; onClicked: { createPage.controlIndex = 1; createPage.toggleScheme() } }
+            MouseArea {
+                anchors.fill: parent
+                onClicked: { createPage.controlIndex = 1; createPage.toggleScheme(); keyCatcher.forceActiveFocus() }
+            }
         }
 
+        // Scene name input
         TextField {
             id: nameField
             property bool autoFilled: true
-            anchors { left: parent.left; right: parent.right; leftMargin: 8; rightMargin: 8; top: schemeBox.bottom }
-            placeholderText: qsTr("Display name")
+            anchors { left: parent.left; right: parent.right; leftMargin: 12; rightMargin: 12
+                      top: schemeBox.bottom; topMargin: 8 }
+            placeholderText: qsTr("Scene name")
             label: qsTr("Name")
             font.pixelSize: Theme.fontSizeExtraSmall
             color: Theme.primaryColor
-            // Keep a visible box even when Silica styling differs; helps keypad users see the field.
             Rectangle {
                 anchors.fill: parent
                 z: -1
-                radius: 4
+                radius: 6
                 color: Theme.rgba(Theme.primaryColor, 0.06)
             }
-            // OK / Enter while editing the name returns focus to the page controls.
-            Keys.onReturnPressed: finishEditing()
-            Keys.onEnterPressed: finishEditing()
-            function finishEditing() { focus = false; keyCatcher.forceActiveFocus(); createPage.controlIndex = 3 }
-            onTextChanged: if (activeFocus) autoFilled = false
-            function setAuto(t) { text = t; autoFilled = true }
             Rectangle {
                 anchors.fill: parent
                 color: "transparent"
                 visible: createPage.controlIndex === 2 && !nameField.activeFocus
                 border.width: 3
                 border.color: Theme.highlightColor
-                radius: 4
+                radius: 6
             }
+            Keys.onReturnPressed: finishEditing()
+            Keys.onEnterPressed: finishEditing()
+            function finishEditing() { focus = false; keyCatcher.forceActiveFocus() }
+            onTextChanged: if (activeFocus) autoFilled = false
+            function setAuto(t) { text = t; autoFilled = true }
         }
     }
 
-    Item {
-        id: actionsSpacer
-        anchors { left: parent.left; right: parent.right; bottom: hintBar.top }
-        height: 0
-    }
-
+    // Transient toast banner above softkey bar
     Rectangle {
-        id: hintBar
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-        height: 118
-        color: Theme.rgba(Theme.overlayBackgroundColor, 0.9)
+        anchors { left: parent.left; right: parent.right; bottom: softkeyBar.top; margins: 8 }
+        height: 36
+        radius: 6
+        visible: createPage.resultMessage.length > 0
+        color: Theme.rgba(Theme.overlayBackgroundColor, 0.94)
+        border.width: 1
+        border.color: createPage.resultIsError ? Theme.errorColor : Theme.highlightColor
 
         Label {
-            id: resultLabel
-            anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: 3
-                      leftMargin: 8; rightMargin: 8 }
-            height: 32
-            wrapMode: Text.WrapAnywhere
-            maximumLineCount: 2
-            elide: Text.ElideRight
+            anchors { left: parent.left; right: parent.right; leftMargin: 10; rightMargin: 10; verticalCenter: parent.verticalCenter }
+            horizontalAlignment: Text.AlignHCenter
             text: createPage.resultMessage
-            font.pixelSize: Theme.fontSizeTiny
-            color: Theme.highlightColor
+            font.pixelSize: Theme.fontSizeExtraSmall
+            color: createPage.resultIsError ? Theme.errorColor : Theme.highlightColor
+            truncationMode: TruncationMode.Elide
+        }
+    }
+
+    // Bottom T9 keypad action bar matching MainPage
+    Rectangle {
+        id: softkeyBar
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+        height: 40
+        color: Theme.rgba(Theme.overlayBackgroundColor, 0.92)
+
+        Rectangle {
+            anchors { left: parent.left; right: parent.right; top: parent.top }
+            height: 1
+            color: Theme.secondaryHighlightColor
         }
 
-        Row {
-            id: buttonRow
-            anchors { left: parent.left; right: parent.right; top: resultLabel.bottom; topMargin: 2
-                      leftMargin: 8; rightMargin: 8 }
-            spacing: 6
-            Repeater {
-                model: [
-                    { label: qsTr("[*] Create & Apply Now"), idx: 3 },
-                    { label: qsTr("[#] Export RPM Bundle"), idx: 4 }
-                ]
-                delegate: Rectangle {
-                    width: (buttonRow.width - 6) / 2
-                    height: 40
-                    radius: 5
-                    color: Theme.rgba(Theme.highlightColor, 0.12)
-                    border.width: createPage.controlIndex === modelData.idx ? 3 : 1
-                    border.color: createPage.controlIndex === modelData.idx ? Theme.highlightColor : Theme.secondaryColor
-                    Label {
-                        anchors.centerIn: parent
-                        width: parent.width - 6
-                        horizontalAlignment: Text.AlignHCenter
-                        text: modelData.label
-                        font.pixelSize: Theme.fontSizeTiny
-                        color: Theme.primaryColor
-                        elide: Text.ElideRight
-                    }
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: {
-                            createPage.controlIndex = modelData.idx
-                            if (modelData.idx === 3) createPage.createNow(); else createPage.exportBundle()
-                            keyCatcher.forceActiveFocus()
-                        }
-                    }
-                }
+        MouseArea {
+            anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+            width: parent.width / 2
+            onClicked: createPage.createNow()
+            Row {
+                anchors.centerIn: parent
+                spacing: 6
+                Label { text: "*"; font.pixelSize: Theme.fontSizeSmall; color: Theme.highlightColor }
+                Label { text: qsTr("Apply Now"); font.pixelSize: Theme.fontSizeExtraSmall; color: Theme.primaryColor }
             }
         }
 
-        Label {
-            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: 3
-                      leftMargin: 8; rightMargin: 8 }
-            horizontalAlignment: Text.AlignHCenter
-            text: qsTr("↑↓ Pick  OK Select  ←→ Scheme  Back")
-            font.pixelSize: Theme.fontSizeTiny
+        Rectangle {
+            anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; bottom: parent.bottom; topMargin: 8; bottomMargin: 8 }
+            width: 1
             color: Theme.secondaryColor
+            opacity: 0.4
+        }
+
+        MouseArea {
+            anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+            width: parent.width / 2
+            onClicked: createPage.exportBundle()
+            Row {
+                anchors.centerIn: parent
+                spacing: 6
+                Label { text: "#"; font.pixelSize: Theme.fontSizeSmall; color: Theme.highlightColor }
+                Label { text: qsTr("Save Pack"); font.pixelSize: Theme.fontSizeExtraSmall; color: Theme.primaryColor }
+            }
         }
     }
 }

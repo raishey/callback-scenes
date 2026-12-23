@@ -11,8 +11,8 @@ ApplicationWindow {
     initialPage: Qt.resolvedUrl("pages/MainPage.qml")
     cover: Qt.resolvedUrl("cover/CoverPage.qml")
 
-    onActiveChanged: {
-        if (active) {
+    onApplicationActiveChanged: {
+        if (applicationActive) {
             ambienceManager.refreshActive()
         }
     }
