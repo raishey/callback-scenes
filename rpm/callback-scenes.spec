@@ -1,6 +1,6 @@
 Name:       callback-scenes
 Summary:    Callback Scenes - keypad-first ambience packager and coordinator for the Commodore Callback 8020
-Version:    0.3.2
+Version:    0.3.3
 Release:    1
 License:    MIT
 Source0:    %{name}-%{version}.tar.bz2
@@ -66,6 +66,9 @@ systemctl-user restart ambienced.service || :
 /usr/share/ambience/*
 
 %changelog
+* Wed Dec 23 2026 Steve Hebert <steve.hebert@gmail.com> - 0.3.3-1
+- Fix scheduled timer switch: pass --type=method_call --print-reply to dbus-send so com.jolla.ambienced.setAmbience is actually invoked.
+
 * Wed Dec 23 2026 Steve Hebert <steve.hebert@gmail.com> - 0.3.2-1
 - Unify all source code and bundled Commodore Classics ambience artwork under the MIT License.
 

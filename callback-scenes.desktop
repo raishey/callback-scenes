@@ -4,7 +4,7 @@ X-Nemo-Application-Type=silica-qt5
 Icon=callback-scenes
 Exec=callback-scenes
 Name=Callback Scenes
-X-CallRack-Version=0.3.2
+X-CallRack-Version=0.3.3
 Comment=Switch, create and schedule Sailfish ambiences with the keypad
 
 [X-Sailjail]

@@ -307,7 +307,7 @@ bool ScheduleManager::writeUnitFiles(const QVariantMap &rule, QString *error) co
         "cur=$$(dconf read /desktop/jolla/theme/active_ambience 2>/dev/null); "
         "target=\"%1\"; "
         "[ \"$$cur\" = \"$$target\" ] && exit 0; "
-        "exec dbus-send --session --dest=com.jolla.ambienced /com/jolla/ambienced "
+        "exec dbus-send --session --type=method_call --print-reply --dest=com.jolla.ambienced /com/jolla/ambienced "
         "com.jolla.ambienced.setAmbience \"string:%2\"")
         .arg(QLatin1Char('\'') + safeUrl + QLatin1Char('\''), safeUrl);
 
