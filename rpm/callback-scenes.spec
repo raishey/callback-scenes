@@ -1,7 +1,7 @@
 Name:       callback-scenes
 Summary:    Callback Scenes - keypad-first ambience packager and coordinator for the Commodore Callback 8020
 Version:    0.3.0
-Release:    4
+Release:    5
 License:    MIT
 Source0:    %{name}-%{version}.tar.bz2
 
