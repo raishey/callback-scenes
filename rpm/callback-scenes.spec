@@ -1,7 +1,7 @@
 Name:       callback-scenes
 Summary:    Callback Scenes - keypad-first ambience packager and coordinator for the Commodore Callback 8020
-Version:    0.3.0
-Release:    5
+Version:    0.3.1
+Release:    1
 License:    MIT
 Source0:    %{name}-%{version}.tar.bz2
 
@@ -18,6 +18,12 @@ Requires:   libsailfishapp
 Requires:   dconf
 Requires:   dbus
 Requires:   systemd
+
+# The Commodore Classics ambiences are bundled in this package. Provide and
+# obsolete the former separate ambience-commodore-classics package so an
+# upgrade replaces it without file conflicts.
+Provides:   ambience-commodore-classics = 1.0.0-1
+Obsoletes:  ambience-commodore-classics < 2.0.0
 
 %description
 Native Sailfish OS (Silica) app for the Commodore Callback 8020. Discovers
@@ -39,14 +45,32 @@ and is fully operable from the physical keypad.
 %qmake5_install
 desktop-file-validate %{buildroot}%{_datadir}/applications/%{name}.desktop
 
+# Bundled Commodore Classics ambiences (8 bundles)
+install -d %{buildroot}/usr/share/ambience
+cp -a packs/commodore-classics/ambiences/* %{buildroot}/usr/share/ambience/
+find %{buildroot}/usr/share/ambience -type d -exec chmod 755 {} +
+find %{buildroot}/usr/share/ambience -type f -exec chmod 644 {} +
+
+%post
+systemctl-user restart ambienced.service || :
+
+%postun
+systemctl-user restart ambienced.service || :
+
 %files
 %defattr(-,root,root,-)
 %{_bindir}/%{name}
 %{_datadir}/%{name}
 %{_datadir}/applications/%{name}.desktop
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
+/usr/share/ambience/*
 
 %changelog
+* Wed Dec 23 2026 Steve Hebert <steve.hebert@gmail.com> - 0.3.1-1
+- Bundle the 8 Commodore Classics ambiences in the callback-scenes RPM (all-in-one package).
+- Provide/obsolete ambience-commodore-classics so upgrading over the separate pack is seamless.
+- Add X-CallRack-Version=0.3.1 for CallRack update detection.
+
 * Wed Dec 23 2026 Steve Hebert <steve.hebert@gmail.com> - 0.3.0-1
 - Add keypad-first EditRulePage to add and edit schedule rules (time, scene, status, label).
 - Update SchedulePage so OK edits, Left/Right toggles ON/OFF, * adds a rule, and # loads the Commodore preset.
