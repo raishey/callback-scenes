@@ -1,0 +1,21 @@
+[Desktop Entry]
+Type=Application
+X-Nemo-Application-Type=silica-qt5
+Icon=callback-scenes
+Exec=callback-scenes
+Name=Callback Scenes
+Comment=Switch, create and schedule Sailfish ambiences with the keypad
+
+[X-Sailjail]
+# Sailjail sandboxing is disabled for this sideloaded utility because it must:
+#   1. call the session D-Bus service com.jolla.ambienced
+#      (setAmbience / createAmbience), which no standard Sailjail permission grants;
+#   2. scan installed ambience bundles in /usr/share/ambience/;
+#   3. write systemd user units under ~/.config/systemd/user/ and run
+#      "systemctl --user" for scheduled ambience switches;
+#   4. read pictures from ~/Pictures and removable media (/run/media/defaultuser).
+# File and D-Bus access stays limited to ambience discovery, creation,
+# switching and scheduling.
+Sandboxing=Disabled
+OrganizationName=org.callback
+ApplicationName=callback-scenes

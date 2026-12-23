@@ -1,0 +1,16 @@
+{
+    "displayName": "Amiga Copper Bars",
+    "wallpaper": "amiga-copper-bars.jpg",
+    "primaryColor": "#FFFFFFFF",
+    "secondaryColor": "#B0FFFFFF",
+    "highlightColor": "#FFFFB030",
+    "secondaryHighlightColor": "#FFD020A0",
+    "highlightBackgroundColor": "#FF3A2040",
+    "highlightDimmerColor": "#FF22142A",
+    "overlayBackgroundColor": "#FF120C2E",
+    "backgroundGlowColor": "#FF5A2A6E",
+    "colorScheme": "lightondark",
+    "favorite": true,
+    "version": 3,
+    "timestamp": "2026-12-23T12:35:00"
+}

@@ -1,0 +1,16 @@
+{
+    "displayName": "VIC-20 Cyan Classic",
+    "wallpaper": "vic20-cyan-classic.jpg",
+    "primaryColor": "#FF16166B",
+    "secondaryColor": "#B016166B",
+    "highlightColor": "#FF0099A8",
+    "secondaryHighlightColor": "#FF007A86",
+    "highlightBackgroundColor": "#FFCDEFEF",
+    "highlightDimmerColor": "#FFA9E0E0",
+    "overlayBackgroundColor": "#FFEAF7F7",
+    "backgroundGlowColor": "#FF5CD6D6",
+    "colorScheme": "darkonlight",
+    "favorite": true,
+    "version": 3,
+    "timestamp": "2026-12-23T12:35:00"
+}

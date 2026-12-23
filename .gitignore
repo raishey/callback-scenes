@@ -1,0 +1,18 @@
+# Qt / qmake build artifacts
+*.o
+moc_*
+qrc_*
+Makefile*
+.qmake.stash
+*.user
+# RPM build directories and packages
+BUILD/
+BUILDROOT/
+RPMS/
+SRPMS/
+*.rpm
+*.tar.gz
+*.tar.bz2
+# Python
+__pycache__/
+*.pyc
