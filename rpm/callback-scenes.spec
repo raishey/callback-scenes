@@ -1,6 +1,6 @@
 Name:       callback-scenes
 Summary:    Callback Scenes - keypad-first ambience packager and coordinator for the Commodore Callback 8020
-Version:    0.3.3
+Version:    0.4.0
 Release:    1
 License:    MIT
 Source0:    %{name}-%{version}.tar.bz2
@@ -45,9 +45,10 @@ and is fully operable from the physical keypad.
 %qmake5_install
 desktop-file-validate %{buildroot}%{_datadir}/applications/%{name}.desktop
 
-# Bundled Commodore Classics ambiences (8 bundles)
+# Bundled ambiences: 8 Commodore Classics + 8 Retro Computing (16 bundles)
 install -d %{buildroot}/usr/share/ambience
 cp -a packs/commodore-classics/ambiences/* %{buildroot}/usr/share/ambience/
+cp -a packs/retro-computing/ambiences/* %{buildroot}/usr/share/ambience/
 find %{buildroot}/usr/share/ambience -type d -exec chmod 755 {} +
 find %{buildroot}/usr/share/ambience -type f -exec chmod 644 {} +
 
@@ -66,6 +67,12 @@ systemctl-user restart ambienced.service || :
 /usr/share/ambience/*
 
 %changelog
+* Wed Dec 23 2026 Steve Hebert <steve.hebert@gmail.com> - 0.4.0-1
+- Bundle 8 new Retro Computing ambiences: NeXTcube Slate, SGI Indigo IRIX, ZX Spectrum 8-Bit,
+  BeOS BeBox Midnight, Sun SPARCstation Violet, Atari Falcon Studio, PC-98 Midnight Vector,
+  PDP-11 Front Panel (16 bundled ambiences in total).
+- Add X-CallRack-Version=0.4.0 for CallRack update detection.
+
 * Wed Dec 23 2026 Steve Hebert <steve.hebert@gmail.com> - 0.3.3-1
 - Fix scheduled timer switch: pass --type=method_call --print-reply to dbus-send so com.jolla.ambienced.setAmbience is actually invoked.
 

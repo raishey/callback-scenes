@@ -1,0 +1,16 @@
+{
+    "displayName": "SGI Indigo IRIX",
+    "wallpaper": "sgi-indigo-irix.jpg",
+    "primaryColor": "#FFFFFFFF",
+    "secondaryColor": "#B0FFFFFF",
+    "highlightColor": "#FF00C8B8",
+    "secondaryHighlightColor": "#FF009084",
+    "highlightBackgroundColor": "#FF0B5C69",
+    "highlightDimmerColor": "#FF0E4255",
+    "overlayBackgroundColor": "#FF130E2F",
+    "backgroundGlowColor": "#FF08747A",
+    "colorScheme": "lightondark",
+    "favorite": true,
+    "version": 3,
+    "timestamp": "2026-12-23T18:40:00"
+}

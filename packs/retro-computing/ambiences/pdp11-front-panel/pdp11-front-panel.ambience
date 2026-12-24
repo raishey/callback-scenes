@@ -1,0 +1,16 @@
+{
+    "displayName": "PDP-11 Front Panel",
+    "wallpaper": "pdp11-front-panel.jpg",
+    "primaryColor": "#FFFFFFFF",
+    "secondaryColor": "#B0FFFFFF",
+    "highlightColor": "#FFFF5A1F",
+    "secondaryHighlightColor": "#FFB84116",
+    "highlightBackgroundColor": "#FF712B13",
+    "highlightDimmerColor": "#FF4E200F",
+    "overlayBackgroundColor": "#FF0A0909",
+    "backgroundGlowColor": "#FF913615",
+    "colorScheme": "lightondark",
+    "favorite": true,
+    "version": 3,
+    "timestamp": "2026-12-23T18:40:00"
+}

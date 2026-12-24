@@ -1,0 +1,16 @@
+{
+    "displayName": "Sun SPARCstation Violet",
+    "wallpaper": "sun-sparc-violet.jpg",
+    "primaryColor": "#FFFFFFFF",
+    "secondaryColor": "#B0FFFFFF",
+    "highlightColor": "#FFA86BFF",
+    "secondaryHighlightColor": "#FF794DB8",
+    "highlightBackgroundColor": "#FF4B3276",
+    "highlightDimmerColor": "#FF352555",
+    "overlayBackgroundColor": "#FF080913",
+    "backgroundGlowColor": "#FF603F95",
+    "colorScheme": "lightondark",
+    "favorite": true,
+    "version": 3,
+    "timestamp": "2026-12-23T18:40:00"
+}

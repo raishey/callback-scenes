@@ -1,0 +1,16 @@
+{
+    "displayName": "PC-98 Midnight Vector",
+    "wallpaper": "pc98-midnight-vector.jpg",
+    "primaryColor": "#FFFFFFFF",
+    "secondaryColor": "#B0FFFFFF",
+    "highlightColor": "#FFFF3EB5",
+    "secondaryHighlightColor": "#FFB82D82",
+    "highlightBackgroundColor": "#FF6D1B58",
+    "highlightDimmerColor": "#FF4A1241",
+    "overlayBackgroundColor": "#FF030114",
+    "backgroundGlowColor": "#FF8E236D",
+    "colorScheme": "lightondark",
+    "favorite": true,
+    "version": 3,
+    "timestamp": "2026-12-23T18:40:00"
+}

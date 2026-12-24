@@ -1,0 +1,16 @@
+{
+    "displayName": "Atari Falcon Studio",
+    "wallpaper": "atari-falcon-studio.jpg",
+    "primaryColor": "#FFFFFFFF",
+    "secondaryColor": "#B0FFFFFF",
+    "highlightColor": "#FF00E5A0",
+    "secondaryHighlightColor": "#FF00A573",
+    "highlightBackgroundColor": "#FF026346",
+    "highlightDimmerColor": "#FF034330",
+    "overlayBackgroundColor": "#FF040404",
+    "backgroundGlowColor": "#FF02805A",
+    "colorScheme": "lightondark",
+    "favorite": true,
+    "version": 3,
+    "timestamp": "2026-12-23T18:40:00"
+}

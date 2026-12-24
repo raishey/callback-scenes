@@ -1,0 +1,16 @@
+{
+    "displayName": "NeXTcube Slate",
+    "wallpaper": "nextcube-slate.jpg",
+    "primaryColor": "#FFFFFFFF",
+    "secondaryColor": "#B0FFFFFF",
+    "highlightColor": "#FF38C6D9",
+    "secondaryHighlightColor": "#FF288F9C",
+    "highlightBackgroundColor": "#FF1C5861",
+    "highlightDimmerColor": "#FF163E44",
+    "overlayBackgroundColor": "#FF08090B",
+    "backgroundGlowColor": "#FF22717C",
+    "colorScheme": "lightondark",
+    "favorite": true,
+    "version": 3,
+    "timestamp": "2026-12-23T18:40:00"
+}

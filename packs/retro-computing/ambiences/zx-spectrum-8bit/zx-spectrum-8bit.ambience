@@ -1,0 +1,16 @@
+{
+    "displayName": "ZX Spectrum 8-Bit",
+    "wallpaper": "zx-spectrum-8bit.jpg",
+    "primaryColor": "#FFFFFFFF",
+    "secondaryColor": "#B0FFFFFF",
+    "highlightColor": "#FFFF3B30",
+    "secondaryHighlightColor": "#FFB82A23",
+    "highlightBackgroundColor": "#FF6F1D18",
+    "highlightDimmerColor": "#FF4C1512",
+    "overlayBackgroundColor": "#FF060707",
+    "backgroundGlowColor": "#FF8F231D",
+    "colorScheme": "lightondark",
+    "favorite": true,
+    "version": 3,
+    "timestamp": "2026-12-23T18:40:00"
+}

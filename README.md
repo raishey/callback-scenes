@@ -16,11 +16,42 @@ It does two jobs:
 
 The repository also contains the **Commodore Classics** ambience pack
 (`packs/commodore-classics/`): eight nostalgic backgrounds inspired by the
-Commodore 64, VIC-20, PET and Amiga.
+Commodore 64, VIC-20, PET and Amiga, and the **Retro Computing** ambience pack
+(`packs/retro-computing/`): eight dark backgrounds inspired by classic
+workstations and home computers.
 
-Starting with **0.3.3**, the single `callback-scenes` RPM bundles all 8
-Commodore Classics ambiences (installed to `/usr/share/ambience/`), so only one
-package needs to be installed. It provides and obsoletes the former separate
+## Bundled scenes (16)
+
+| Pack | Scene | Slug | Highlight |
+|---|---|---|---|
+| Commodore Classics | C64 BASIC Blue | `c64-basic-blue` | `#7869C4` |
+| Commodore Classics | C64 PETSCII Night | `c64-petscii-night` | `#70A4B2` |
+| Commodore Classics | VIC-20 Cyan Classic | `vic20-cyan-classic` | `#0099A8` |
+| Commodore Classics | PET Green Phosphor | `pet-green-phosphor` | `#33FF66` |
+| Commodore Classics | PET White Phosphor | `pet-white-phosphor` | `#E8F4F0` |
+| Commodore Classics | Amiga Workbench 1.3 | `amiga-workbench-13` | `#FF8800` |
+| Commodore Classics | Amiga Copper Bars | `amiga-copper-bars` | `#FFB030` |
+| Commodore Classics | Amiga Boing Grid | `amiga-boing-grid` | `#E03030` |
+| Retro Computing | NeXTcube Slate | `nextcube-slate` | `#38C6D9` |
+| Retro Computing | SGI Indigo IRIX | `sgi-indigo-irix` | `#00C8B8` |
+| Retro Computing | ZX Spectrum 8-Bit | `zx-spectrum-8bit` | `#FF3B30` |
+| Retro Computing | BeOS BeBox Midnight | `bebox-midnight` | `#FFCC00` |
+| Retro Computing | Sun SPARCstation Violet | `sun-sparc-violet` | `#A86BFF` |
+| Retro Computing | Atari Falcon Studio | `atari-falcon-studio` | `#00E5A0` |
+| Retro Computing | PC-98 Midnight Vector | `pc98-midnight-vector` | `#FF3EB5` |
+| Retro Computing | PDP-11 Front Panel | `pdp11-front-panel` | `#FF5A1F` |
+
+The Retro Computing wallpapers are 2048×2048 JPEGs with the 3:4 artwork scaled
+to 1536×2048 and centered, with the left and right edges extended (mirrored,
+softened and faded to the edge colour) so the full artwork shows uncropped on
+the 480×640 display and side strips blend during parallax swipes.
+`packs/retro-computing/generate_retro_pack.py` regenerates them from the
+864×1152 source concepts (needs Pillow and NumPy).
+
+Starting with **0.4.0**, the single `callback-scenes` RPM bundles 16 ambiences
+(installed to `/usr/share/ambience/`), so only one package needs to be
+installed: the 8 Commodore Classics scenes plus the 8 **Retro Computing**
+scenes in `packs/retro-computing/`. It provides and obsoletes the former separate
 `ambience-commodore-classics` package, so upgrading over an existing pack
 install is seamless.
 
@@ -45,6 +76,10 @@ packs/commodore-classics/
     ambience-commodore-classics.spec noarch RPM spec for the pack
     ambiences/<slug>/                <slug>.ambience + images/<slug>.jpg (2048x2048)
     preview-sheet.png                contact sheet of all 8 ambiences
+packs/retro-computing/
+    generate_retro_pack.py           builds the 8 Retro Computing wallpapers and .ambience files
+    ambiences/<slug>/                <slug>.ambience + images/<slug>.jpg (2048x2048)
+    preview-sheet.png                contact sheet of all 8 Retro Computing ambiences
 ```
 
 ## Keypad controls (touch still works as a fallback)
@@ -88,39 +123,39 @@ or the Sailfish build container. (Do not deploy `armv7hl` builds.)
 ### Source archive
 
 ```bash
-# from the repository root; the spec expects the archive to unpack as callback-scenes-0.3.3/
-git archive --format=tar.gz --prefix=callback-scenes-0.3.3/ -o ../callback-scenes-0.3.3.tar.gz HEAD
+# from the repository root; the spec expects the archive to unpack as callback-scenes-0.4.0/
+git archive --format=tar.gz --prefix=callback-scenes-0.4.0/ -o ../callback-scenes-0.4.0.tar.gz HEAD
 ```
 
 ### Option A: Sailfish SDK (`sfdk`) on x86_64 Linux / Windows / Intel macOS
 
 ```bash
-tar xf callback-scenes-0.3.3.tar.gz
-cd callback-scenes-0.3.3
+tar xf callback-scenes-0.4.0.tar.gz
+cd callback-scenes-0.4.0
 sfdk tools list                       # find your aarch64 build target name
 sfdk config target=SailfishOS-<version>-aarch64
 sfdk build
-ls RPMS/                              # callback-scenes-0.3.3-1.aarch64.rpm
+ls RPMS/                              # callback-scenes-0.4.0-1.aarch64.rpm
 ```
 
 ### Option B: Docker builder on an arm64 Linux host
 
 ```bash
-tar xf callback-scenes-0.3.3.tar.gz
-cd callback-scenes-0.3.3
+tar xf callback-scenes-0.4.0.tar.gz
+cd callback-scenes-0.4.0
 mkdir -p ../rpmbuild
 docker run --rm --platform linux/arm64 \
   -v "$PWD":/home/src:ro -v "$PWD/../rpmbuild":/home/rpmbuild \
   -w /home/src sailfishos-open/docker-sailfishos-builder:latest \
   bash -lc 'mkdir -p /home/rpmbuild/{SOURCES,SPECS} && \
-            tar c --transform "s,^,callback-scenes-0.3.3/," --exclude RPMS . \
-              | gzip > /home/rpmbuild/SOURCES/callback-scenes-0.3.3.tar.gz && \
+            tar c --transform "s,^,callback-scenes-0.4.0/," --exclude RPMS . \
+              | gzip > /home/rpmbuild/SOURCES/callback-scenes-0.4.0.tar.gz && \
             cp rpm/callback-scenes.spec /home/rpmbuild/SPECS/ && \
             mb2 -t SailfishOS-<version>-aarch64 build'
 ls ../rpmbuild/RPMS/
 ```
 
-The spec expects the tarball to unpack as `callback-scenes-0.3.3/`
+The spec expects the tarball to unpack as `callback-scenes-0.4.0/`
 (`%autosetup -n %{name}-%{version}`). A plain `.tar.gz` of the directory works
 as well as `.tar.bz2`; adjust the file name if you repackage.
 
@@ -145,9 +180,9 @@ ls $TOP/RPMS/noarch/                  # ambience-commodore-classics-1.0.0-1.noar
 Enable Developer mode and Remote connection on the phone first.
 
 ```bash
-scp RPMS/callback-scenes-0.3.3-1.aarch64.rpm defaultuser@<device-ip>:/tmp/
-ssh defaultuser@<device-ip> "pkcon -y install-local /tmp/callback-scenes-0.3.3-1.aarch64.rpm"
-# The 8 Commodore Classics ambiences are bundled in the callback-scenes RPM (0.3.3+).
+scp RPMS/callback-scenes-0.4.0-1.aarch64.rpm defaultuser@<device-ip>:/tmp/
+ssh defaultuser@<device-ip> "pkcon -y install-local /tmp/callback-scenes-0.4.0-1.aarch64.rpm"
+# The 16 bundled ambiences (8 Commodore Classics + 8 Retro Computing) are installed with the callback-scenes RPM (0.4.0+).
 ```
 
 If PackageKit refuses a local install as `defaultuser`, run it with `devel-su`
@@ -210,6 +245,6 @@ journalctl --user -u ambienced -n 50 --no-pager
 
 Copyright © 2026 Steve Hebert.
 
-- All **Callback Scenes** source code (`src/`, `qml/`, packaging scripts) and bundled **Commodore Classics Ambience Pack** artwork (`packs/commodore-classics/`) are licensed under the [MIT License](LICENSE).
+- All **Callback Scenes** source code (`src/`, `qml/`, packaging scripts) and bundled **Commodore Classics** and **Retro Computing** ambience artwork (`packs/commodore-classics/`, `packs/retro-computing/`) are licensed under the [MIT License](LICENSE).
 
 *Commodore, C64, VIC-20, PET, Amiga, and Callback 8020 are trademarks of Commodore International Corporation. Sailfish OS is a trademark of Jolla. This is an independent community project.*
