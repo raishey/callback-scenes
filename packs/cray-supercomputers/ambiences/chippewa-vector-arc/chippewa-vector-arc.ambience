@@ -1,0 +1,16 @@
+{
+    "displayName": "Chippewa Vector Arc",
+    "wallpaper": "chippewa-vector-arc.jpg",
+    "primaryColor": "#FFFFFFFF",
+    "secondaryColor": "#B0FFFFFF",
+    "highlightColor": "#FFFFD166",
+    "secondaryHighlightColor": "#FFB89649",
+    "highlightBackgroundColor": "#FF6F5B2E",
+    "highlightDimmerColor": "#FF4C3F21",
+    "overlayBackgroundColor": "#FF060606",
+    "backgroundGlowColor": "#FF8F763B",
+    "colorScheme": "lightondark",
+    "favorite": true,
+    "version": 3,
+    "timestamp": "2026-12-23T19:10:00"
+}

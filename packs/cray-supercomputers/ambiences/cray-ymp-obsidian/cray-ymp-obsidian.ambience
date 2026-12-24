@@ -1,0 +1,16 @@
+{
+    "displayName": "Cray Y-MP Obsidian",
+    "wallpaper": "cray-ymp-obsidian.jpg",
+    "primaryColor": "#FFFFFFFF",
+    "secondaryColor": "#B0FFFFFF",
+    "highlightColor": "#FF38B6FF",
+    "secondaryHighlightColor": "#FF2883B8",
+    "highlightBackgroundColor": "#FF1B506F",
+    "highlightDimmerColor": "#FF14384C",
+    "overlayBackgroundColor": "#FF060707",
+    "backgroundGlowColor": "#FF22678F",
+    "colorScheme": "lightondark",
+    "favorite": true,
+    "version": 3,
+    "timestamp": "2026-12-23T19:10:00"
+}

@@ -1,0 +1,16 @@
+{
+    "displayName": "Cray-2 Fluorinert",
+    "wallpaper": "cray2-fluorinert.jpg",
+    "primaryColor": "#FFFFFFFF",
+    "secondaryColor": "#B0FFFFFF",
+    "highlightColor": "#FF00D4FF",
+    "secondaryHighlightColor": "#FF0099B8",
+    "highlightBackgroundColor": "#FF005A70",
+    "highlightDimmerColor": "#FF003C4D",
+    "overlayBackgroundColor": "#FF000208",
+    "backgroundGlowColor": "#FF007590",
+    "colorScheme": "lightondark",
+    "favorite": true,
+    "version": 3,
+    "timestamp": "2026-12-23T19:10:00"
+}
