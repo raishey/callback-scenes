@@ -43,6 +43,7 @@ public:
     Q_INVOKABLE bool removeRule(const QString &id);
     Q_INVOKABLE bool setEnabled(const QString &id, bool enabled);
     Q_INVOKABLE bool toggleEnabled(int index);
+    Q_INVOKABLE int indexOfId(const QString &id) const;
 
     //! Replace the schedule with the Commodore Classics Day/Evening/Night preset.
     Q_INVOKABLE bool loadCommodorePreset();
@@ -63,7 +64,7 @@ signals:
 
 private:
     void setStatus(const QString &status);
-    int indexOfId(const QString &id) const;
+    void sortSchedules();
     QString uniqueId(const QString &base) const;
     bool writeUnitFiles(const QVariantMap &rule, QString *error) const;
     void removeStaleUnits(const QStringList &keepIds) const;

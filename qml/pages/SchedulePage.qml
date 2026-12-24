@@ -15,6 +15,7 @@ Page {
     id: schedulePage
 
     property int cursor: 0
+    property string pendingFocusId: ""
     property string toastText: ""
     readonly property int ruleCount: scheduleManager.schedules.length
 
@@ -32,27 +33,38 @@ Page {
     function openEdit(index) {
         if (index < 0 || index >= ruleCount) return
         var r = scheduleManager.schedules[index]
-        pageStack.push(Qt.resolvedUrl("EditRulePage.qml"), {
+        var page = pageStack.push(Qt.resolvedUrl("EditRulePage.qml"), {
             ruleId: r.id,
             initialLabel: r.label,
             initialAmbienceUrl: r.ambienceUrl,
             initialOnCalendar: r.onCalendar,
             initialEnabled: r.enabled
         })
+        if (page && page.ruleSaved) {
+            page.ruleSaved.connect(function(savedId) {
+                schedulePage.pendingFocusId = savedId
+            })
+        }
     }
 
     function openAdd() {
-        pageStack.push(Qt.resolvedUrl("EditRulePage.qml"), {
+        var page = pageStack.push(Qt.resolvedUrl("EditRulePage.qml"), {
             ruleId: "",
             initialLabel: "",
             initialAmbienceUrl: ambienceManager.activeAmbience || "",
             initialOnCalendar: "*-*-* 09:00:00",
             initialEnabled: true
         })
+        if (page && page.ruleSaved) {
+            page.ruleSaved.connect(function(savedId) {
+                schedulePage.pendingFocusId = savedId
+            })
+        }
     }
 
     function toggleAndSync(index) {
         if (index < 0 || index >= ruleCount) return
+        pendingFocusId = scheduleManager.schedules[index].id
         scheduleManager.toggleEnabled(index)
         scheduleManager.syncSystemdTimers()
         showToast(scheduleManager.status)
@@ -95,10 +107,24 @@ Page {
 
     function refreshList() {
         var keep = cursor
+        var focusId = pendingFocusId
         ruleList.model = []
         ruleList.model = scheduleManager.schedules
-        cursor = keep
-        clampCursor()
+        if (focusId.length > 0) {
+            var idx = scheduleManager.indexOfId(focusId)
+            if (idx >= 0) {
+                cursor = idx
+                pendingFocusId = ""
+            } else {
+                cursor = keep
+                clampCursor()
+            }
+        } else {
+            cursor = keep
+            clampCursor()
+        }
+        if (ruleList.count > 0 && cursor >= 0 && cursor < ruleList.count)
+            ruleList.positionViewAtIndex(cursor, ListView.Contain)
     }
 
     Connections {

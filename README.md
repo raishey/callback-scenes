@@ -135,39 +135,39 @@ or the Sailfish build container. (Do not deploy `armv7hl` builds.)
 ### Source archive
 
 ```bash
-# from the repository root; the spec expects the archive to unpack as callback-scenes-0.4.1/
-git archive --format=tar.gz --prefix=callback-scenes-0.4.1/ -o ../callback-scenes-0.4.1.tar.gz HEAD
+# from the repository root; the spec expects the archive to unpack as callback-scenes-0.4.2/
+git archive --format=tar.gz --prefix=callback-scenes-0.4.2/ -o ../callback-scenes-0.4.2.tar.gz HEAD
 ```
 
 ### Option A: Sailfish SDK (`sfdk`) on x86_64 Linux / Windows / Intel macOS
 
 ```bash
-tar xf callback-scenes-0.4.1.tar.gz
-cd callback-scenes-0.4.1
+tar xf callback-scenes-0.4.2.tar.gz
+cd callback-scenes-0.4.2
 sfdk tools list                       # find your aarch64 build target name
 sfdk config target=SailfishOS-<version>-aarch64
 sfdk build
-ls RPMS/                              # callback-scenes-0.4.1-1.aarch64.rpm
+ls RPMS/                              # callback-scenes-0.4.2-1.aarch64.rpm
 ```
 
 ### Option B: Docker builder on an arm64 Linux host
 
 ```bash
-tar xf callback-scenes-0.4.1.tar.gz
-cd callback-scenes-0.4.1
+tar xf callback-scenes-0.4.2.tar.gz
+cd callback-scenes-0.4.2
 mkdir -p ../rpmbuild
 docker run --rm --platform linux/arm64 \
   -v "$PWD":/home/src:ro -v "$PWD/../rpmbuild":/home/rpmbuild \
   -w /home/src sailfishos-open/docker-sailfishos-builder:latest \
   bash -lc 'mkdir -p /home/rpmbuild/{SOURCES,SPECS} && \
-            tar c --transform "s,^,callback-scenes-0.4.1/," --exclude RPMS . \
-              | gzip > /home/rpmbuild/SOURCES/callback-scenes-0.4.1.tar.gz && \
+            tar c --transform "s,^,callback-scenes-0.4.2/," --exclude RPMS . \
+              | gzip > /home/rpmbuild/SOURCES/callback-scenes-0.4.2.tar.gz && \
             cp rpm/callback-scenes.spec /home/rpmbuild/SPECS/ && \
             mb2 -t SailfishOS-<version>-aarch64 build'
 ls ../rpmbuild/RPMS/
 ```
 
-The spec expects the tarball to unpack as `callback-scenes-0.4.1/`
+The spec expects the tarball to unpack as `callback-scenes-0.4.2/`
 (`%autosetup -n %{name}-%{version}`). A plain `.tar.gz` of the directory works
 as well as `.tar.bz2`; adjust the file name if you repackage.
 
@@ -192,8 +192,8 @@ ls $TOP/RPMS/noarch/                  # ambience-commodore-classics-1.0.0-1.noar
 Enable Developer mode and Remote connection on the phone first.
 
 ```bash
-scp RPMS/callback-scenes-0.4.1-1.aarch64.rpm defaultuser@<device-ip>:/tmp/
-ssh defaultuser@<device-ip> "pkcon -y install-local /tmp/callback-scenes-0.4.1-1.aarch64.rpm"
+scp RPMS/callback-scenes-0.4.2-1.aarch64.rpm defaultuser@<device-ip>:/tmp/
+ssh defaultuser@<device-ip> "pkcon -y install-local /tmp/callback-scenes-0.4.2-1.aarch64.rpm"
 # The 21 bundled ambiences (8 Commodore Classics + 8 Retro Computing + 5 Cray Supercomputers) are installed with the callback-scenes RPM (0.4.1+).
 ```
 

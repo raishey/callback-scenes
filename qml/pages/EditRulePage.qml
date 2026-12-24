@@ -15,6 +15,8 @@ import Sailfish.Silica 1.0
 Page {
     id: editRulePage
 
+    signal ruleSaved(string savedId)
+
     // Empty ruleId means creating a new rule.
     property string ruleId: ""
     property string initialLabel: ""
@@ -81,6 +83,7 @@ Page {
             return
         }
         scheduleManager.syncSystemdTimers()
+        ruleSaved(savedId)
         pageStack.pop()
     }
 

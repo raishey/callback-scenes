@@ -7,6 +7,7 @@
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
+#include <QFileDevice>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -18,8 +19,25 @@
 #include <QTextStream>
 #include <QUrl>
 
+#include <algorithm>
+
 namespace {
 const QString kUnitPrefix = QStringLiteral("callback-scenes-");
+
+int calendarSortMinutes(const QString &onCalendar)
+{
+    static const QRegularExpression re(
+        QStringLiteral("(?:^|\\s)(\\d{1,2}):(\\d{2})(?::\\d{2})?(?:\\s|$)"));
+    const QRegularExpressionMatch m = re.match(onCalendar.trimmed());
+    if (!m.hasMatch())
+        return 24 * 60;
+    bool okH = false, okM = false;
+    const int hour = m.captured(1).toInt(&okH);
+    const int minute = m.captured(2).toInt(&okM);
+    if (!okH || !okM || hour < 0 || hour >= 24 || minute < 0 || minute >= 60)
+        return 24 * 60;
+    return hour * 60 + minute;
+}
 
 QString shellQuoteDouble(const QString &s)
 {
@@ -36,6 +54,8 @@ ScheduleManager::ScheduleManager(AmbienceManager *manager, QObject *parent)
     , m_manager(manager)
 {
     load();
+    if (!m_schedules.isEmpty())
+        syncSystemdTimers();
 }
 
 QVariantList ScheduleManager::schedules() const { return m_schedules; }
@@ -109,7 +129,28 @@ void ScheduleManager::load()
             setStatus(tr("schedules.json is invalid; starting with an empty schedule"));
         }
     }
+    sortSchedules();
     emit schedulesChanged();
+}
+
+void ScheduleManager::sortSchedules()
+{
+    std::stable_sort(m_schedules.begin(), m_schedules.end(),
+                     [](const QVariant &a, const QVariant &b) {
+                         const QVariantMap ma = a.toMap();
+                         const QVariantMap mb = b.toMap();
+                         const int ta = calendarSortMinutes(ma.value(QStringLiteral("onCalendar")).toString());
+                         const int tb = calendarSortMinutes(mb.value(QStringLiteral("onCalendar")).toString());
+                         if (ta != tb)
+                             return ta < tb;
+                         const int lc = QString::compare(ma.value(QStringLiteral("label")).toString(),
+                                                         mb.value(QStringLiteral("label")).toString(),
+                                                         Qt::CaseInsensitive);
+                         if (lc != 0)
+                             return lc < 0;
+                         return ma.value(QStringLiteral("id")).toString()
+                                < mb.value(QStringLiteral("id")).toString();
+                     });
 }
 
 bool ScheduleManager::save()
@@ -182,6 +223,7 @@ QString ScheduleManager::setRule(const QString &id, const QString &label,
         m_schedules[idx] = m;
     else
         m_schedules.append(m);
+    sortSchedules();
     save();
     emit schedulesChanged();
     return rid;
@@ -254,6 +296,7 @@ bool ScheduleManager::loadCommodorePreset()
         m.insert(QStringLiteral("enabled"), true);
         m_schedules.append(m);
     }
+    sortSchedules();
     const bool ok = save();
     emit schedulesChanged();
     if (!missing.isEmpty()) {
@@ -350,6 +393,9 @@ bool ScheduleManager::writeUnitFiles(const QVariantMap &rule, QString *error) co
             if (error) *error = QStringLiteral("cannot save ") + f.first;
             return false;
         }
+        QFile::setPermissions(f.first,
+                              QFileDevice::ReadOwner | QFileDevice::WriteOwner
+                              | QFileDevice::ReadGroup | QFileDevice::ReadOther);
     }
     return true;
 }
