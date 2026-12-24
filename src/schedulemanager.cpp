@@ -17,6 +17,7 @@
 #include <QSaveFile>
 #include <QStandardPaths>
 #include <QTextStream>
+#include <QTimer>
 #include <QUrl>
 
 #include <algorithm>
@@ -54,8 +55,11 @@ ScheduleManager::ScheduleManager(AmbienceManager *manager, QObject *parent)
     , m_manager(manager)
 {
     load();
+    // Do not run systemctl synchronously here: ScheduleManager is constructed before
+    // view->show(), and blocking QProcess calls would stop the window from appearing.
+    // Defer the check until after the event loop has rendered the first frame.
     if (!m_schedules.isEmpty())
-        syncSystemdTimers();
+        QTimer::singleShot(500, this, SLOT(syncIfNeeded()));
 }
 
 QVariantList ScheduleManager::schedules() const { return m_schedules; }
@@ -324,7 +328,7 @@ bool ScheduleManager::runSystemctl(const QStringList &args, QString *output)
     return p.exitStatus() == QProcess::NormalExit && p.exitCode() == 0;
 }
 
-bool ScheduleManager::writeUnitFiles(const QVariantMap &rule, QString *error) const
+bool ScheduleManager::buildUnitContents(const QVariantMap &rule, QString *serviceOut, QString *timerOut, QString *error) const
 {
     const QString id = rule.value(QStringLiteral("id")).toString();
     const QString url = rule.value(QStringLiteral("ambienceUrl")).toString();
@@ -378,6 +382,20 @@ bool ScheduleManager::writeUnitFiles(const QVariantMap &rule, QString *error) co
       << "[Install]\n"
       << "WantedBy=timers.target\n";
 
+    if (serviceOut)
+        *serviceOut = service;
+    if (timerOut)
+        *timerOut = timer;
+    return true;
+}
+
+bool ScheduleManager::writeUnitFiles(const QVariantMap &rule, QString *error) const
+{
+    const QString id = rule.value(QStringLiteral("id")).toString();
+    QString service, timer;
+    if (!buildUnitContents(rule, &service, &timer, error))
+        return false;
+
     const QString base = unitDir() + QLatin1Char('/') + kUnitPrefix + id;
     const QList<QPair<QString, QString> > files = QList<QPair<QString, QString> >()
         << qMakePair(base + QStringLiteral(".service"), service)
@@ -398,6 +416,54 @@ bool ScheduleManager::writeUnitFiles(const QVariantMap &rule, QString *error) co
                               | QFileDevice::ReadGroup | QFileDevice::ReadOther);
     }
     return true;
+}
+
+namespace {
+bool fileMatches(const QString &path, const QString &expected)
+{
+    QFile f(path);
+    if (!f.exists() || !f.open(QIODevice::ReadOnly))
+        return false;
+    const QByteArray data = f.readAll();
+    f.close();
+    if (data != expected.toUtf8())
+        return false;
+    return (QFile::permissions(path) & QFileDevice::WriteOther) == 0;
+}
+}
+
+bool ScheduleManager::unitsUpToDate() const
+{
+    const QDir d(unitDir());
+    QStringList keep;
+    for (const QVariant &v : m_schedules) {
+        const QVariantMap rule = v.toMap();
+        const QString id = rule.value(QStringLiteral("id")).toString();
+        QString service, timer;
+        if (!buildUnitContents(rule, &service, &timer, nullptr))
+            return false;
+        const QString base = d.filePath(kUnitPrefix + id);
+        if (!fileMatches(base + QStringLiteral(".service"), service)
+            || !fileMatches(base + QStringLiteral(".timer"), timer))
+            return false;
+        keep << id;
+    }
+    // Stale units from removed rules also need a sync.
+    const QFileInfoList files = d.entryInfoList(QStringList() << (kUnitPrefix + QStringLiteral("*.timer"))
+                                                              << (kUnitPrefix + QStringLiteral("*.service")),
+                                                QDir::Files);
+    for (const QFileInfo &fi : files) {
+        if (!keep.contains(fi.completeBaseName().mid(kUnitPrefix.size())))
+            return false;
+    }
+    return true;
+}
+
+void ScheduleManager::syncIfNeeded()
+{
+    if (m_schedules.isEmpty() || unitsUpToDate())
+        return;
+    syncSystemdTimers();
 }
 
 void ScheduleManager::removeStaleUnits(const QStringList &keepIds) const

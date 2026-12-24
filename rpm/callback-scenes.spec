@@ -1,6 +1,6 @@
 Name:       callback-scenes
 Summary:    Callback Scenes - keypad-first ambience packager and coordinator for the Commodore Callback 8020
-Version:    0.4.2
+Version:    0.4.3
 Release:    1
 License:    MIT
 Source0:    %{name}-%{version}.tar.bz2
@@ -68,6 +68,11 @@ systemctl-user restart ambienced.service || :
 /usr/share/ambience/*
 
 %changelog
+* Thu Dec 24 2026 Steve Hebert <steve.hebert@gmail.com> - 0.4.3-1
+- Fix app launch hang in 0.4.2: defer the startup systemd timer sync until after the window is shown.
+- Skip systemctl entirely at startup when the generated unit files are already current and 0644.
+- Add X-CallRack-Version=0.4.3 for CallRack update detection.
+
 * Thu Dec 24 2026 Steve Hebert <steve.hebert@gmail.com> - 0.4.2-1
 - Sort schedule rules chronologically by time of day (00:00 to 23:59) and preserve cursor focus on the edited or newly added rule.
 - Auto-sync systemd user timer units on app startup so upgrades refresh unit files automatically.

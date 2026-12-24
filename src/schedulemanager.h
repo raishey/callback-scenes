@@ -62,11 +62,18 @@ signals:
     void schedulesChanged();
     void statusChanged();
 
+private slots:
+    //! Deferred startup sync (runs after the window is shown): rewrites units only if needed.
+    void syncIfNeeded();
+
 private:
     void setStatus(const QString &status);
     void sortSchedules();
     QString uniqueId(const QString &base) const;
     bool writeUnitFiles(const QVariantMap &rule, QString *error) const;
+    bool buildUnitContents(const QVariantMap &rule, QString *serviceOut, QString *timerOut, QString *error) const;
+    //! True when every rule's unit files exist on disk with current contents and are not world-writable.
+    bool unitsUpToDate() const;
     void removeStaleUnits(const QStringList &keepIds) const;
     static bool runSystemctl(const QStringList &args, QString *output = nullptr);
 
