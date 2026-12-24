@@ -1,6 +1,6 @@
 Name:       callback-scenes
 Summary:    Callback Scenes - keypad-first ambience packager and coordinator for the Commodore Callback 8020
-Version:    0.4.3
+Version:    0.4.4
 Release:    1
 License:    MIT
 Source0:    %{name}-%{version}.tar.bz2
@@ -68,6 +68,10 @@ systemctl-user restart ambienced.service || :
 /usr/share/ambience/*
 
 %changelog
+* Thu Dec 24 2026 Steve Hebert <steve.hebert@gmail.com> - 0.4.4-1
+- Fix app launch from the Sailfish launcher icon in 0.4.2/0.4.3: link with -rdynamic so main is exported in the dynamic symbol table for booster-silica-qt5 (invoker), and restore the /usr/share/callback-scenes/lib RUNPATH to match sailfishapp.prf.
+- Add X-CallRack-Version=0.4.4 for CallRack update detection.
+
 * Thu Dec 24 2026 Steve Hebert <steve.hebert@gmail.com> - 0.4.3-1
 - Fix app launch hang in 0.4.2: defer the startup systemd timer sync until after the window is shown.
 - Skip systemctl entirely at startup when the generated unit files are already current and 0644.
