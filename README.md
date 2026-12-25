@@ -14,14 +14,19 @@ It does two jobs:
    D-Bus (`com.jolla.ambienced`), and schedule time-of-day switches with
    systemd user timers (including a Commodore Classics Day/Evening/Night preset).
 
-The repository also contains the **Commodore Classics** ambience pack
-(`packs/commodore-classics/`): eight nostalgic backgrounds inspired by the
-Commodore 64, VIC-20, PET and Amiga, and the **Retro Computing** ambience pack
-(`packs/retro-computing/`): eight dark backgrounds inspired by classic
-workstations and home computers, and the **Cray Supercomputers** ambience pack
-(`packs/cray-supercomputers/`): five dark backgrounds inspired by Cray supercomputers.
+Starting with **0.5.0**, Callback Scenes is the lightweight coordinator and
+scheduler app only: the RPM no longer bundles any ambience images. Scenes are
+installed separately as standalone `noarch` ambience pack RPMs, for example
+from the **Ambiences** category in [CallRack](https://github.com/72ka/CallRack),
+or created on the device with the app itself.
 
-## Bundled scenes (21)
+## Scene packs (installed separately)
+
+| Pack | Scenes | Repository | Version |
+|---|---|---|---|
+| Commodore Classics Ambiences | 8 | [raishey/ambience-commodore-classics](https://github.com/raishey/ambience-commodore-classics) | 2.0.0-1 |
+| Retro Computing Ambiences | 8 | [raishey/ambience-retro-computing](https://github.com/raishey/ambience-retro-computing) | 1.0.0-1 |
+| Cray Supercomputers Ambiences | 5 | [raishey/ambience-cray-supercomputers](https://github.com/raishey/ambience-cray-supercomputers) | 1.0.0-1 |
 
 | Pack | Scene | Slug | Highlight |
 |---|---|---|---|
@@ -47,21 +52,21 @@ workstations and home computers, and the **Cray Supercomputers** ambience pack
 | Cray Supercomputers | Cray Y-MP Obsidian | `cray-ymp-obsidian` | `#38B6FF` |
 | Cray Supercomputers | Chippewa Vector Arc | `chippewa-vector-arc` | `#FFD166` |
 
-The Retro Computing and Cray Supercomputers wallpapers are 2048×2048 JPEGs with the 3:4 artwork scaled
-to 1536×2048 and centered, with the left and right edges extended (mirrored,
-softened and faded to the edge colour) so the full artwork shows uncropped on
-the 480×640 display and side strips blend during parallax swipes.
-`packs/retro-computing/generate_retro_pack.py` regenerates them from the
-864×1152 source concepts, and `packs/cray-supercomputers/generate_cray_pack.py`
-does the same for the Cray concepts (both need Pillow and NumPy).
+Each pack installs its ambience bundles to `/usr/share/ambience/<slug>/` and a
+hidden CallRack version marker (`/usr/share/applications/<pack>.desktop`,
+`NoDisplay=true`) so CallRack can detect the installed version without adding a
+home-screen icon. The packs are pure data with no extra dependencies.
 
-Starting with **0.4.1**, the single `callback-scenes` RPM bundles 21 ambiences
-(installed to `/usr/share/ambience/`), so only one package needs to be
-installed: the 8 Commodore Classics scenes, the 8 **Retro Computing**
-scenes in `packs/retro-computing/` and the 5 **Cray Supercomputers** scenes in
-`packs/cray-supercomputers/`. It provides and obsoletes the former separate
-`ambience-commodore-classics` package, so upgrading over an existing pack
-install is seamless.
+**Upgrading from 0.4.x:** versions 0.3.1 through 0.4.4 bundled these 21 scenes
+in the `callback-scenes` RPM. Upgrading to 0.5.0 removes those bundled files,
+so install the scene packs afterwards to get the scenes back (schedule rules
+refer to scenes by slug and keep working). Install the packs only after
+updating to 0.5.0: the older app versions own the same `/usr/share/ambience/`
+directories, so installing a pack alongside them fails with RPM file
+conflicts. `ambience-commodore-classics` is versioned 2.0.0 so it is not
+removed by the `Obsoletes: ambience-commodore-classics < 2.0.0` rule that
+0.3.1 through 0.4.4 declared. 0.5.0 no longer provides or obsoletes
+`ambience-commodore-classics`.
 
 ## Repository layout
 
@@ -79,19 +84,6 @@ qml/pages/CreateAmbiencePage.qml     image picker, 3:4 preview, palette, create/
 qml/pages/SchedulePage.qml           schedule rules, Commodore preset, Sync Timers
 qml/cover/CoverPage.qml              active ambience + Next cover action
 icons/<size>/callback-scenes.png     86, 108, 128, 172 px
-packs/commodore-classics/
-    generate_pack.py                 renders the 8 backgrounds, .ambience files, preview and spec
-    ambience-commodore-classics.spec noarch RPM spec for the pack
-    ambiences/<slug>/                <slug>.ambience + images/<slug>.jpg (2048x2048)
-    preview-sheet.png                contact sheet of all 8 ambiences
-packs/retro-computing/
-    generate_retro_pack.py           builds the 8 Retro Computing wallpapers and .ambience files
-    ambiences/<slug>/                <slug>.ambience + images/<slug>.jpg (2048x2048)
-    preview-sheet.png                contact sheet of all 8 Retro Computing ambiences
-packs/cray-supercomputers/
-    generate_cray_pack.py            builds the 5 Cray Supercomputers wallpapers and .ambience files
-    ambiences/<slug>/                <slug>.ambience + images/<slug>.jpg (2048x2048)
-    preview-sheet.png                contact sheet of all 5 Cray Supercomputers ambiences
 ```
 
 ## Keypad controls (touch still works as a fallback)
@@ -135,56 +127,55 @@ or the Sailfish build container. (Do not deploy `armv7hl` builds.)
 ### Source archive
 
 ```bash
-# from the repository root; the spec expects the archive to unpack as callback-scenes-0.4.4/
-git archive --format=tar.gz --prefix=callback-scenes-0.4.4/ -o ../callback-scenes-0.4.4.tar.gz HEAD
+# from the repository root; the spec expects the archive to unpack as callback-scenes-0.5.0/
+git archive --format=tar.gz --prefix=callback-scenes-0.5.0/ -o ../callback-scenes-0.5.0.tar.gz HEAD
 ```
 
 ### Option A: Sailfish SDK (`sfdk`) on x86_64 Linux / Windows / Intel macOS
 
 ```bash
-tar xf callback-scenes-0.4.4.tar.gz
-cd callback-scenes-0.4.4
+tar xf callback-scenes-0.5.0.tar.gz
+cd callback-scenes-0.5.0
 sfdk tools list                       # find your aarch64 build target name
 sfdk config target=SailfishOS-<version>-aarch64
 sfdk build
-ls RPMS/                              # callback-scenes-0.4.4-1.aarch64.rpm
+ls RPMS/                              # callback-scenes-0.5.0-1.aarch64.rpm
 ```
 
 ### Option B: Docker builder on an arm64 Linux host
 
 ```bash
-tar xf callback-scenes-0.4.4.tar.gz
-cd callback-scenes-0.4.4
+tar xf callback-scenes-0.5.0.tar.gz
+cd callback-scenes-0.5.0
 mkdir -p ../rpmbuild
 docker run --rm --platform linux/arm64 \
   -v "$PWD":/home/src:ro -v "$PWD/../rpmbuild":/home/rpmbuild \
   -w /home/src sailfishos-open/docker-sailfishos-builder:latest \
   bash -lc 'mkdir -p /home/rpmbuild/{SOURCES,SPECS} && \
-            tar c --transform "s,^,callback-scenes-0.4.4/," --exclude RPMS . \
-              | gzip > /home/rpmbuild/SOURCES/callback-scenes-0.4.4.tar.gz && \
+            tar c --transform "s,^,callback-scenes-0.5.0/," --exclude RPMS . \
+              | gzip > /home/rpmbuild/SOURCES/callback-scenes-0.5.0.tar.gz && \
             cp rpm/callback-scenes.spec /home/rpmbuild/SPECS/ && \
             mb2 -t SailfishOS-<version>-aarch64 build'
 ls ../rpmbuild/RPMS/
 ```
 
-The spec expects the tarball to unpack as `callback-scenes-0.4.4/`
+The spec expects the tarball to unpack as `callback-scenes-0.5.0/`
 (`%autosetup -n %{name}-%{version}`). A plain `.tar.gz` of the directory works
 as well as `.tar.bz2`; adjust the file name if you repackage.
 
-## Build the Commodore Classics pack (`rpmbuild`)
+## Scene pack RPMs (`noarch`)
 
-The pack is architecture independent (`BuildArch: noarch`). The spec copies
-the ambiences from `%{_sourcedir}`, so point `_sourcedir` at the pack
-directory and keep the RPM build tree outside the repository:
+The scene packs are built and released from their own repositories (see
+[Scene packs](#scene-packs-installed-separately)). Each pack repository has a
+`rpm/<pack>.spec` with `BuildArch: noarch`, for example:
 
 ```bash
-cd packs/commodore-classics
-python3 generate_pack.py              # optional: regenerate images, metadata, preview and spec (needs Pillow)
-PACK="$PWD"
-TOP=$(mktemp -d)                      # temporary build tree outside the repo
-rpmbuild -bb --define "_topdir $TOP" --define "_sourcedir $PACK" \
-  "$PACK/ambience-commodore-classics.spec"
-ls $TOP/RPMS/noarch/                  # ambience-commodore-classics-1.0.0-1.noarch.rpm
+git clone https://github.com/raishey/ambience-commodore-classics
+cd ambience-commodore-classics
+TOP=$(mktemp -d)
+rpmbuild -bb --define "_topdir $TOP" --buildroot "$TOP/BUILDROOT" --build-in-place \
+  rpm/ambience-commodore-classics.spec
+ls $TOP/RPMS/noarch/                  # ambience-commodore-classics-2.0.0-1.noarch.rpm
 ```
 
 ## Sideload over SSH
@@ -192,9 +183,11 @@ ls $TOP/RPMS/noarch/                  # ambience-commodore-classics-1.0.0-1.noar
 Enable Developer mode and Remote connection on the phone first.
 
 ```bash
-scp RPMS/callback-scenes-0.4.4-1.aarch64.rpm defaultuser@<device-ip>:/tmp/
-ssh defaultuser@<device-ip> "pkcon -y install-local /tmp/callback-scenes-0.4.4-1.aarch64.rpm"
-# The 21 bundled ambiences (8 Commodore Classics + 8 Retro Computing + 5 Cray Supercomputers) are installed with the callback-scenes RPM (0.4.1+).
+scp RPMS/callback-scenes-0.5.0-1.aarch64.rpm defaultuser@<device-ip>:/tmp/
+ssh defaultuser@<device-ip> "pkcon -y install-local /tmp/callback-scenes-0.5.0-1.aarch64.rpm"
+# 0.5.0 ships no scenes. Install scene packs from CallRack's Ambiences category, or manually, e.g.:
+scp ambience-commodore-classics-2.0.0-1.noarch.rpm defaultuser@<device-ip>:/tmp/
+ssh defaultuser@<device-ip> "pkcon -y install-local /tmp/ambience-commodore-classics-2.0.0-1.noarch.rpm"
 ```
 
 If PackageKit refuses a local install as `defaultuser`, run it with `devel-su`
@@ -257,6 +250,6 @@ journalctl --user -u ambienced -n 50 --no-pager
 
 Copyright © 2026 Steve Hebert.
 
-- All **Callback Scenes** source code (`src/`, `qml/`, packaging scripts) and bundled **Commodore Classics**, **Retro Computing** and **Cray Supercomputers** ambience artwork (`packs/commodore-classics/`, `packs/retro-computing/`, `packs/cray-supercomputers/`) are licensed under the [MIT License](LICENSE).
+- All **Callback Scenes** source code (`src/`, `qml/`, packaging scripts) is licensed under the [MIT License](LICENSE). The **Commodore Classics**, **Retro Computing** and **Cray Supercomputers** ambience artwork now lives in the separate scene pack repositories listed above and is also MIT licensed.
 
 *Commodore, C64, VIC-20, PET, Amiga, and Callback 8020 are trademarks of Commodore International Corporation. Sailfish OS is a trademark of Jolla. This is an independent community project.*

@@ -305,7 +305,7 @@ bool ScheduleManager::loadCommodorePreset()
     emit schedulesChanged();
     if (!missing.isEmpty()) {
         setStatus(tr("Commodore preset loaded, but these ambiences are not installed yet: %1. "
-                     "Install ambience-commodore-classics first.").arg(missing.join(QStringLiteral(", "))));
+                     "Install the Commodore Classics ambience pack first.").arg(missing.join(QStringLiteral(", "))));
     } else {
         setStatus(tr("Commodore Classics Day/Evening/Night preset loaded. Press Sync Timers to activate."));
     }

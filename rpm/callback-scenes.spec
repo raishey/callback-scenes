@@ -1,6 +1,6 @@
 Name:       callback-scenes
 Summary:    Callback Scenes - keypad-first ambience packager and coordinator for the Commodore Callback 8020
-Version:    0.4.4
+Version:    0.5.0
 Release:    1
 License:    MIT
 Source0:    %{name}-%{version}.tar.bz2
@@ -18,12 +18,6 @@ Requires:   libsailfishapp
 Requires:   dconf
 Requires:   dbus
 Requires:   systemd
-
-# The Commodore Classics ambiences are bundled in this package. Provide and
-# obsolete the former separate ambience-commodore-classics package so an
-# upgrade replaces it without file conflicts.
-Provides:   ambience-commodore-classics = 1.0.0-1
-Obsoletes:  ambience-commodore-classics < 2.0.0
 
 %description
 Native Sailfish OS (Silica) app for the Commodore Callback 8020. Discovers
@@ -45,14 +39,6 @@ and is fully operable from the physical keypad.
 %qmake5_install
 desktop-file-validate %{buildroot}%{_datadir}/applications/%{name}.desktop
 
-# Bundled ambiences: 8 Commodore Classics + 8 Retro Computing + 5 Cray Supercomputers (21 bundles)
-install -d %{buildroot}/usr/share/ambience
-cp -a packs/commodore-classics/ambiences/* %{buildroot}/usr/share/ambience/
-cp -a packs/retro-computing/ambiences/* %{buildroot}/usr/share/ambience/
-cp -a packs/cray-supercomputers/ambiences/* %{buildroot}/usr/share/ambience/
-find %{buildroot}/usr/share/ambience -type d -exec chmod 755 {} +
-find %{buildroot}/usr/share/ambience -type f -exec chmod 644 {} +
-
 %post
 systemctl-user restart ambienced.service || :
 
@@ -65,9 +51,18 @@ systemctl-user restart ambienced.service || :
 %{_datadir}/%{name}
 %{_datadir}/applications/%{name}.desktop
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
-/usr/share/ambience/*
 
 %changelog
+* Fri Dec 25 2026 Steve Hebert <steve.hebert@gmail.com> - 0.5.0-1
+- Stop bundling ambience scenes: remove the packs/ sources and the /usr/share/ambience/* payload.
+  Callback Scenes is now the lightweight coordinator/scheduler app; scene packs are installed
+  separately (CallRack Ambiences category), starting with ambience-commodore-classics 2.0.0,
+  ambience-retro-computing 1.0.0 and ambience-cray-supercomputers 1.0.0.
+- Drop Provides/Obsoletes: ambience-commodore-classics so the standalone pack can be installed.
+- Upgrading from 0.4.4 removes the 21 bundled scenes; reinstall them from the separate packs.
+- Empty scene list hints at installing packs from CallRack's Ambiences category or creating one with *.
+- Add X-CallRack-Version=0.5.0 for CallRack update detection.
+
 * Thu Dec 24 2026 Steve Hebert <steve.hebert@gmail.com> - 0.4.4-1
 - Fix app launch from the Sailfish launcher icon in 0.4.2/0.4.3: link with -rdynamic so main is exported in the dynamic symbol table for booster-silica-qt5 (invoker), and restore the /usr/share/callback-scenes/lib RUNPATH to match sailfishapp.prf.
 - Add X-CallRack-Version=0.4.4 for CallRack update detection.

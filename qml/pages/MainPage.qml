@@ -209,7 +209,7 @@ Page {
         ViewPlaceholder {
             enabled: ambienceManager.count === 0
             text: qsTr("No scenes found")
-            hintText: qsTr("Press * to create one from a picture")
+            hintText: qsTr("Install a scene pack from CallRack's Ambiences category, or press * to create one from a picture")
         }
     }
 
