@@ -107,7 +107,15 @@ icons/<size>/callback-scenes.png     86, 108, 128, 172 px
 | Schedule | # or T | Sync Timers |
 | Schedule | Delete | remove focused rule |
 
-The focused item always gets a 3 px `Theme.highlightColor` border.
+The focused item always gets a clear highlight: a 3 px `Theme.highlightColor` border on the
+control pages, and on the Main scene list a translucent wash in the scene's own
+`highlightColor` plus a bright frame.
+
+Since **0.6.0**, the Main scene list shows double-height (131 px), full-width wallpaper
+preview rows like the native Sailfish Ambiences page (four rows visible on 480×640). Each
+row shows the scene wallpaper under a dark scrim, with the scene number and name at the
+lower-left in the scene's `highlightColor` and the active ✓ / user-created + marker on the
+right. Numbering and all keypad controls are unchanged.
 
 ## Data locations on the device
 
@@ -127,39 +135,39 @@ or the Sailfish build container. (Do not deploy `armv7hl` builds.)
 ### Source archive
 
 ```bash
-# from the repository root; the spec expects the archive to unpack as callback-scenes-0.5.0/
-git archive --format=tar.gz --prefix=callback-scenes-0.5.0/ -o ../callback-scenes-0.5.0.tar.gz HEAD
+# from the repository root; the spec expects the archive to unpack as callback-scenes-0.6.0/
+git archive --format=tar.gz --prefix=callback-scenes-0.6.0/ -o ../callback-scenes-0.6.0.tar.gz HEAD
 ```
 
 ### Option A: Sailfish SDK (`sfdk`) on x86_64 Linux / Windows / Intel macOS
 
 ```bash
-tar xf callback-scenes-0.5.0.tar.gz
-cd callback-scenes-0.5.0
+tar xf callback-scenes-0.6.0.tar.gz
+cd callback-scenes-0.6.0
 sfdk tools list                       # find your aarch64 build target name
 sfdk config target=SailfishOS-<version>-aarch64
 sfdk build
-ls RPMS/                              # callback-scenes-0.5.0-1.aarch64.rpm
+ls RPMS/                              # callback-scenes-0.6.0-1.aarch64.rpm
 ```
 
 ### Option B: Docker builder on an arm64 Linux host
 
 ```bash
-tar xf callback-scenes-0.5.0.tar.gz
-cd callback-scenes-0.5.0
+tar xf callback-scenes-0.6.0.tar.gz
+cd callback-scenes-0.6.0
 mkdir -p ../rpmbuild
 docker run --rm --platform linux/arm64 \
   -v "$PWD":/home/src:ro -v "$PWD/../rpmbuild":/home/rpmbuild \
   -w /home/src sailfishos-open/docker-sailfishos-builder:latest \
   bash -lc 'mkdir -p /home/rpmbuild/{SOURCES,SPECS} && \
-            tar c --transform "s,^,callback-scenes-0.5.0/," --exclude RPMS . \
-              | gzip > /home/rpmbuild/SOURCES/callback-scenes-0.5.0.tar.gz && \
+            tar c --transform "s,^,callback-scenes-0.6.0/," --exclude RPMS . \
+              | gzip > /home/rpmbuild/SOURCES/callback-scenes-0.6.0.tar.gz && \
             cp rpm/callback-scenes.spec /home/rpmbuild/SPECS/ && \
             mb2 -t SailfishOS-<version>-aarch64 build'
 ls ../rpmbuild/RPMS/
 ```
 
-The spec expects the tarball to unpack as `callback-scenes-0.5.0/`
+The spec expects the tarball to unpack as `callback-scenes-0.6.0/`
 (`%autosetup -n %{name}-%{version}`). A plain `.tar.gz` of the directory works
 as well as `.tar.bz2`; adjust the file name if you repackage.
 
@@ -183,8 +191,8 @@ ls $TOP/RPMS/noarch/                  # ambience-commodore-classics-2.0.0-1.noar
 Enable Developer mode and Remote connection on the phone first.
 
 ```bash
-scp RPMS/callback-scenes-0.5.0-1.aarch64.rpm defaultuser@<device-ip>:/tmp/
-ssh defaultuser@<device-ip> "pkcon -y install-local /tmp/callback-scenes-0.5.0-1.aarch64.rpm"
+scp RPMS/callback-scenes-0.6.0-1.aarch64.rpm defaultuser@<device-ip>:/tmp/
+ssh defaultuser@<device-ip> "pkcon -y install-local /tmp/callback-scenes-0.6.0-1.aarch64.rpm"
 # 0.5.0 ships no scenes. Install scene packs from CallRack's Ambiences category, or manually, e.g.:
 scp ambience-commodore-classics-2.0.0-1.noarch.rpm defaultuser@<device-ip>:/tmp/
 ssh defaultuser@<device-ip> "pkcon -y install-local /tmp/ambience-commodore-classics-2.0.0-1.noarch.rpm"

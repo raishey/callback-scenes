@@ -134,6 +134,14 @@ QVariantMap AmbienceManager::parseAmbienceFile(const QString &filePath, const QS
     entry.insert(QStringLiteral("wallpaperPath"), wallpaperPath);
     entry.insert(QStringLiteral("wallpaperUrl"),
                  wallpaperPath.isEmpty() ? QString() : QUrl::fromLocalFile(wallpaperPath).toString());
+    // Preview URL for the scene list: only set when the wallpaper file really
+    // exists, so a missing or stale wallpaper never produces a broken-image load.
+    // (wallpaperUrl itself is left unchanged because it is also compared with the
+    // active ambience when ambienced reports an image URL.)
+    const bool wallpaperAvailable = !wallpaperPath.isEmpty() && QFileInfo(wallpaperPath).isFile();
+    entry.insert(QStringLiteral("wallpaperAvailable"), wallpaperAvailable);
+    entry.insert(QStringLiteral("wallpaperPreviewUrl"),
+                 wallpaperAvailable ? QUrl::fromLocalFile(wallpaperPath).toString() : QString());
     entry.insert(QStringLiteral("highlightColor"),
                  obj.value(QStringLiteral("highlightColor")).toString(QStringLiteral("#FF8888FF")));
     entry.insert(QStringLiteral("primaryColor"),

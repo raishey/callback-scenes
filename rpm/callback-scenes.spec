@@ -1,6 +1,6 @@
 Name:       callback-scenes
 Summary:    Callback Scenes - keypad-first ambience packager and coordinator for the Commodore Callback 8020
-Version:    0.5.0
+Version:    0.6.0
 Release:    1
 License:    MIT
 Source0:    %{name}-%{version}.tar.bz2
@@ -53,6 +53,19 @@ systemctl-user restart ambienced.service || :
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
 
 %changelog
+* Mon Dec 28 2026 Steve Hebert <steve.hebert@gmail.com> - 0.6.0-1
+- Main scene list now uses double-height (131 px), full-width wallpaper preview rows modelled on the
+  native Sailfish Ambiences page: four rows fit between the header and the softkey bar.
+- Wallpaper previews load asynchronously with sourceSize.width 480 and PreserveAspectCrop, over a
+  bottom-weighted dark scrim; the keypad-focused row gets a translucent wash in the scene's own
+  highlight colour plus a bright frame.
+- Scene names sit lower-left in the scene's highlightColor (white when focused) with the existing
+  1-9 numbering kept; the active (checkmark) / user-created (+) marker stays on the right.
+- ambienceManager adds wallpaperPreviewUrl, set only when the wallpaper file exists (wallpaperAvailable),
+  so missing wallpapers fall back to a tinted backdrop instead of a broken image.
+- Keypad navigation, 1-9 quick apply, *, #, 0 and scene numbering are unchanged; no paging.
+- Add X-CallRack-Version=0.6.0 for CallRack update detection.
+
 * Fri Dec 25 2026 Steve Hebert <steve.hebert@gmail.com> - 0.5.0-1
 - Stop bundling ambience scenes: remove the packs/ sources and the /usr/share/ambience/* payload.
   Callback Scenes is now the lightweight coordinator/scheduler app; scene packs are installed

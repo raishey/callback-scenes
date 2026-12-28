@@ -14,7 +14,9 @@ import Sailfish.Silica 1.0
 Page {
     id: mainPage
 
-    readonly property int rowHeight: 56
+    // Double-height, full-width wallpaper preview rows (native Ambiences style):
+    // 640 - 76 header - 40 softkey bar = 524 px => exactly 4 rows of 131 px.
+    readonly property int rowHeight: 131
 
     function applyRow(index) {
         if (index < 0 || index >= ambienceManager.count) return
@@ -145,64 +147,125 @@ Page {
         delegate: ListItem {
             id: row
             width: ambienceList.width
+            height: mainPage.rowHeight
             contentHeight: mainPage.rowHeight
+            clip: true
             readonly property bool focused: ListView.isCurrentItem && ambienceList.activeFocus
             readonly property bool isActive: modelData.ambienceUrl === ambienceManager.activeAmbience
                                              || modelData.wallpaperUrl === ambienceManager.activeAmbience
+            // Scene's own highlight colour; fall back to the theme accent if it is missing/invalid.
+            readonly property color sceneColor: {
+                var h = modelData.highlightColor
+                return (h && h.length > 0) ? h : Theme.highlightColor
+            }
+            // ambienceManager only sets wallpaperPreviewUrl when the file exists.
+            readonly property string previewUrl: modelData.wallpaperPreviewUrl ? modelData.wallpaperPreviewUrl : ""
 
             onClicked: {
                 ambienceList.currentIndex = index
                 mainPage.applyRow(index)
             }
 
+            // Fallback backdrop (also the visible background when a wallpaper is missing).
             Rectangle {
                 anchors.fill: parent
-                anchors.leftMargin: 8
-                anchors.rightMargin: 8
-                anchors.topMargin: 3
-                anchors.bottomMargin: 3
-                radius: 6
-                color: row.isActive ? Theme.rgba(Theme.highlightColor, 0.16) : "transparent"
-                border.width: row.focused ? 3 : 0
-                border.color: Theme.highlightColor
+                color: row.sceneColor
+            }
+            Rectangle {
+                anchors.fill: parent
+                color: "#000000"
+                opacity: 0.55
             }
 
+            // Full-bleed wallpaper preview, decoded small for fast scrolling on the 8020.
+            Image {
+                id: preview
+                anchors.fill: parent
+                source: row.previewUrl
+                fillMode: Image.PreserveAspectCrop
+                horizontalAlignment: Image.AlignHCenter
+                verticalAlignment: Image.AlignVCenter
+                asynchronous: true
+                cache: true
+                sourceSize.width: 480
+                visible: status === Image.Ready
+            }
+
+            // Subtle scrim, darker toward the bottom where the name sits, so text
+            // stays readable on bright wallpapers.
+            Rectangle {
+                anchors.fill: parent
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: "#26000000" }
+                    GradientStop { position: 0.45; color: "#40000000" }
+                    GradientStop { position: 1.0; color: "#C8000000" }
+                }
+            }
+
+            // Keypad focus: translucent wash in the scene's highlight colour
+            // (like the highlighted row on the native Ambiences page).
+            Rectangle {
+                anchors.fill: parent
+                visible: row.focused
+                color: row.sceneColor
+                opacity: 0.58
+            }
+            // Bright frame so the focused row is unmistakable even on a
+            // wallpaper that shares the scene's highlight colour.
+            Rectangle {
+                anchors.fill: parent
+                color: "transparent"
+                visible: row.focused
+                border.width: 3
+                border.color: "#ffffff"
+                opacity: 0.9
+            }
+
+            // Hairline separator between rows.
+            Rectangle {
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                height: 1
+                color: "#66000000"
+            }
+
+            // Existing scene numbering (1-9 quick keys), lower-left before the name.
             Label {
                 id: numberBadge
-                anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter }
-                width: 22
+                anchors { left: parent.left; leftMargin: 14; baseline: nameLabel.baseline }
                 text: index < 9 ? (index + 1) : ""
-                font.pixelSize: Theme.fontSizeExtraSmall
-                color: Theme.secondaryHighlightColor
-            }
-
-            Rectangle {
-                id: swatch
-                width: 32; height: 32; radius: 6
-                anchors { left: numberBadge.right; leftMargin: 4; verticalCenter: parent.verticalCenter }
-                color: modelData.highlightColor
-                border.width: 2
-                border.color: modelData.colorScheme === "darkonlight" ? "#ffffff" : "#000000"
+                font.pixelSize: Theme.fontSizeSmall
+                font.bold: true
+                color: "#ffffff"
+                opacity: 0.85
+                style: Text.Outline
+                styleColor: "#cc000000"
             }
 
             Label {
+                id: nameLabel
                 anchors {
-                    left: swatch.right; leftMargin: 12
-                    right: activeMark.left; rightMargin: 8
-                    verticalCenter: parent.verticalCenter
+                    left: parent.left; leftMargin: index < 9 ? 40 : 14
+                    right: statusMark.left; rightMargin: 10
+                    bottom: parent.bottom; bottomMargin: 10
                 }
                 text: modelData.displayName
-                font.pixelSize: Theme.fontSizeSmall
-                color: row.focused ? Theme.highlightColor : Theme.primaryColor
+                font.pixelSize: Theme.fontSizeMedium
+                font.bold: row.focused
+                color: row.focused ? "#ffffff" : row.sceneColor
                 truncationMode: TruncationMode.Elide
+                style: Text.Outline
+                styleColor: "#cc000000"
             }
 
+            // Right-side status: ✓ active scene, + user-created scene.
             Label {
-                id: activeMark
+                id: statusMark
                 anchors { right: parent.right; rightMargin: 18; verticalCenter: parent.verticalCenter }
                 text: row.isActive ? "✓" : (modelData.source === "user" ? "+" : "")
-                color: Theme.highlightColor
-                font.pixelSize: Theme.fontSizeSmall
+                color: "#ffffff"
+                font.pixelSize: Theme.fontSizeLarge
+                style: Text.Outline
+                styleColor: "#cc000000"
             }
         }
 
